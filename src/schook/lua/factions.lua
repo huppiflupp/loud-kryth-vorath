@@ -45,3 +45,48 @@ do
     FactionDesToKey.V = 'vorath'
 end
 
+-- ===== TERRANER =====
+do
+    local n = table.getn(Factions) + 1
+    local icon = function(id) return '/icons/units/'..id..'_icon.dds' end
+    Factions[n] = {
+        Key = 'terraner', Category = 'TERRANER', DisplayName = 'Terraner', SoundPrefix = 'UEF', InitialUnit = 'trl1001',
+        CampaignFileDesignator = 'T', TransmissionLogColor = 'ff78beff',
+        Icon = '/widgets/faction-icons-alpha_bmp/terraner_ico.dds', VeteranIcon = '/game/veteran-logo_bmp/terraner-veteran_bmp.dds',
+        SmallIcon = '/faction_icon-sm/terraner_ico.dds', LargeIcon = '/faction_icon-lg/terraner_ico.dds',
+        TooltipID = 'lob_terraner', DefaultSkin = 'terraner',
+        loadingMovie = '/movies/uef_load.sfd', loadingColor = 'FF78beff', loadingTexture = '/terraner_load.dds',
+        IdleEngTextures = { T1 = icon('trl1002'), T2 = icon('trl2001'), T2F = icon('trl2001'), T3 = icon('trl3001'), SCU = icon('trl3009') },
+        IdleFactoryTextures = {
+            LAND = { icon('trb1001'), icon('trb2001'), icon('trb3001') },
+            AIR = { icon('trb1002'), icon('trb2002'), icon('trb3002') },
+            NAVAL = { icon('trb1003'), icon('trb2003'), icon('trb3003') },
+            GATE = { '/faction_icon-sm/terraner_ico.dds', '/faction_icon-sm/terraner_ico.dds', icon('trb3017') },
+        },
+    }
+    FactionIndexMap.terraner = n
+    FactionDesToKey.T = 'terraner'
+end
+
+-- ===== THYRAX =====
+do
+    local n = table.getn(Factions) + 1
+    local icon = function(id) return '/icons/units/'..id..'_icon.dds' end
+    Factions[n] = {
+        Key = 'thyrax', Category = 'THYRAX', DisplayName = 'Thyrax', SoundPrefix = 'Cybran', InitialUnit = 'thl0001',
+        CampaignFileDesignator = 'Y', TransmissionLogColor = 'ffe9d9b4',
+        Icon = '/widgets/faction-icons-alpha_bmp/thyrax_ico.dds', VeteranIcon = '/game/veteran-logo_bmp/thyrax-veteran_bmp.dds',
+        SmallIcon = '/faction_icon-sm/thyrax_ico.dds', LargeIcon = '/faction_icon-lg/thyrax_ico.dds',
+        TooltipID = 'lob_thyrax', DefaultSkin = 'thyrax',
+        loadingMovie = '/movies/aeon_load.sfd', loadingColor = 'FFe9d9b4', loadingTexture = '/thyrax_load.dds',
+        IdleEngTextures = { T1 = icon('thl0102'), T2 = icon('thl0207'), T2F = icon('thl0205'), T3 = icon('thl0308'), SCU = icon('thl0309') },
+        IdleFactoryTextures = {
+            LAND = { icon('thb0101'), icon('thb0201'), icon('thb0301') },
+            AIR = { icon('thb0102'), icon('thb0202'), icon('thb0302') },
+            NAVAL = { icon('thb0103'), icon('thb0203'), icon('thb0303') },
+            GATE = { '/faction_icon-sm/thyrax_ico.dds', '/faction_icon-sm/thyrax_ico.dds', icon('thb0313') },
+        },
+    }
+    FactionIndexMap.thyrax = n
+    FactionDesToKey.Y = 'thyrax'
+end

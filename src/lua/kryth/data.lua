@@ -29,6 +29,8 @@ local Stem = {
     sifsuthanusartilleryshell01='void', sifsuthanusartilleryshell02='void_heavy', sifzthuthaamartilleryshell02='void', sboohwallistrategicbomb01='voidbomb', sboothetacticalbomb01='voidbomb', sbozhanaseebomb01='voidbomb',
 }
 
+-- Trefferkasten der Modelle, die mit den reicheren Kristallen deutlich höher geworden sind
+HOEHE = { xka0102 = 0.25, xka0107 = 1.4, xkb2204 = 2, xkb2304 = 1.05, xkb3304 = 2.1, xkl0205 = 0.95, xkl0303 = 0.4 }
 RACE = {
     Key = 'kryth', Name = 'Kryth', Cat = 'KRYTH', Pre = 'xk', Pp = 'kr_', TierPos = 5, Probe = 'xsl0001', Commander = 'xkl0001', Tex = '/textures/kryth/', Bank = 'KrythSounds', Cue = 'kr_',
     Cost = { 1, 1, 1 }, Health = { 0.88, 2, 0.001, 0.5 }, ShieldImpact = 'SeraphimShieldHit01',
@@ -53,6 +55,7 @@ RACE = {
     },
     Common = function(bp, id, tier, all)
         local kind = sub(id, 3, 3)
+        bp.SizeY = HOEHE[id] or bp.SizeY
         if kind == 'l' and bp.Physics.MotionType == 'RULEUMT_Land' then hover(bp, all.Unit.xsl0203, 0.15); ability(bp, 'Hover') end
         if kind ~= 'b' and kind ~= 'm' then ability(bp, 'Facet Armor: absorbs the first hit every 12 s') else ability(bp, 'Crystal Growth: gains health over time') end
     end,
@@ -71,6 +74,8 @@ Pre = {
         bp.Weapon = { lance, l, r, m, a }
     end,
     xkl0204 = function(bp) bp.Weapon = nil end,
+    -- Der zweiten Raketenabwehr der Vorlage fehlt die Abwehrkennung. Sie nahm der Flak ein Geschütz weg, und die letzte Flak schoss aus einem Vorlagenknochen.
+    xks0302 = function(bp) for _, w in bp.Weapon do if w.Label == 'AntiMissile' then w.RangeCategory = 'UWRC_Countermeasure' end end end,
 }
 
 Tweak = {

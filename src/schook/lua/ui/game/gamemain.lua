@@ -10,7 +10,7 @@ do
                 local F = import('/lua/factions.lua').Factions
                 S.GetArmyIcon = function(id)
                     local f = type(id) == 'number' and F[id + 1]
-                    if f and (f.Key == 'kryth' or f.Key == 'vorath') then return UIUtil.UIFile(f.Icon) end
+                    if f and (f.Key == 'kryth' or f.Key == 'vorath' or f.Key == 'terraner' or f.Key == 'thyrax') then return UIUtil.UIFile(f.Icon) end
                     return Icon(id)
                 end
             end

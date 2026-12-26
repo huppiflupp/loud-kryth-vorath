@@ -17,3 +17,20 @@ do
     end
 end
 
+-- ===== TERRANER: SCU-Aufrüstung wie bei der UEF =====
+do
+    local Old = SCUSelfEnhanceThread
+    function SCUSelfEnhanceThread(unit, faction, aiBrain)
+        if faction == 7 then faction = 1 end
+        return Old(unit, faction, aiBrain)
+    end
+end
+
+-- ===== THYRAX: SCU-Aufrüstung wie bei den Cybran =====
+do
+    local Old = SCUSelfEnhanceThread
+    function SCUSelfEnhanceThread(unit, faction, aiBrain)
+        if faction == 8 then faction = 3 end
+        return Old(unit, faction, aiBrain)
+    end
+end

@@ -1,6 +1,6 @@
 -- Kryth-Waffen: fünf Wirkungsarten, die auf vorhandene Projektilklassen aufgesetzt werden.
 -- Make(Basisklasse, Art) liefert eine neue Klasse; Flugverhalten und Ziellogik bleiben von der Basis.
-local ApplyBuff = import('/lua/sim/Buff.lua').ApplyBuff
+local ApplyBuff = import('/lua/rassen/wirkung.lua').ApplyBuff
 
 local GetUnitsAroundPoint = moho.aibrain_methods.GetUnitsAroundPoint
 local E = '/effects/emitters/kryth_'

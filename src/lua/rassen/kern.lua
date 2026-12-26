@@ -71,6 +71,7 @@ end
 function hover(bp, src, elev)
     local p, a = bp.Physics, src.Physics
     p.MotionType, p.Elevation, p.BankingSlope, p.RotateBodyWhileMoving = a.MotionType, elev or a.Elevation, a.BankingSlope, a.RotateBodyWhileMoving
+    p.TurnFacingRate = math.max(p.TurnFacingRate or 0, p.TurnRate or 0, 45)      -- ohne diesen Wert behalten Schweber ihre Blickrichtung und gleiten seitwärts
     p.BuildOnLayerCaps, bp.Footprint = table.deepcopy(a.BuildOnLayerCaps), table.deepcopy(src.Footprint)
     cats(bp, {}, { 'HOVER', 'AMPHIBIOUS' })
 end
@@ -117,11 +118,20 @@ local function audio(bp, id, tier)
 end
 
 ---------------------------------------------------------------- Modell
-local function mesh(bp, id, rig)
-    local d, lods = bp.Display, {}
-    for i, l in (d.Mesh and d.Mesh.LODs) or { { LODCutoff = 130 }, { LODCutoff = 215 } } do
+-- Detailstufen der Vorlage. Hat sie nur eine: das vorhandene lod1 eintragen, Umschaltweite wie bei den Schwestermodellen
+function stufen(id, d)
+    local l = d.Mesh and d.Mesh.LODs or { { LODCutoff = 130 }, { LODCutoff = 215 } }
+    if table.getn(l) > 1 then return l end
+    local weit, k = l[1].LODCutoff, sub(id, 3, 3)
+    local nah = weit >= 400 and 200 or weit < 200 and 80 or find(id, '^%a+0?4') and 160 or k == 'a' and 140 or k == 'b' and 120 or 100
+    return { { LODCutoff = nah }, { LODCutoff = weit } }
+end
+local function mesh(bp, id, rig, all)
+    local d, lods, f = bp.Display, {}, rig.Platz or id
+    if rig.Platz then d.UniformScale = (all.Unit[Rigs[rig.Platz].From].Display.UniformScale or 1) * rig.Faktor end   -- noch ohne eigenes Modell
+    for i, l in stufen(id, d) do
         local t = RACE.Tex..rig.Mesh..'_'
-        table.insert(lods, { LODCutoff = l.LODCutoff, ShaderName = 'Unit', MeshName = '/units/'..id..'/'..id..'_lod'..(i == 1 and '0' or '1')..'.scm', AlbedoName = t..'albedo.dds', SpecularName = t..'specteam.dds', NormalsName = t..'normalsts.dds' })
+        table.insert(lods, { LODCutoff = l.LODCutoff, ShaderName = 'Unit', MeshName = '/units/'..f..'/'..f..'_lod'..(i == 1 and '0' or '1')..'.scm', AlbedoName = t..'albedo.dds', SpecularName = t..'specteam.dds', NormalsName = t..'normalsts.dds' })
     end
     d.Mesh, d.MeshBlueprint = { IconFadeInZoom = d.Mesh and d.Mesh.IconFadeInZoom or 130, LODs = lods }, nil
 end
@@ -133,7 +143,7 @@ local function personal(all, bp, id)
         if type(t) ~= 'table' or not str(t.OwnerShieldMesh) or t.OwnerShieldMesh == '' then return end
         t.OwnerShieldMesh = name
         all.Mesh[name] = all.Mesh[name] or { BlueprintId = name, Source = name, IconFadeInZoom = 130, LODs = { { MeshName = L.MeshName, AlbedoName = L.AlbedoName, NormalsName = L.NormalsName, SpecularName = L.SpecularName,
-            LookupName = '/effects/entities/PhaseShield/PhaseShieldLookup.dds', ShaderName = 'PhaseShield', LODCutoff = 195 } } }
+            LookupName = '/textures/rassen/schild_lookup.dds', ShaderName = 'PhaseShield', LODCutoff = 195 } } }
     end
     set(bp.Defense and bp.Defense.Shield)
     for _, e in bp.Enhancements or {} do set(e) end
@@ -176,6 +186,31 @@ local function turrets(bp, rigs, guard)
     end
     for _, c in new do table.insert(bp.Weapon, c) end
     for _, w in bp.Weapon or {} do w.VDone = nil end
+end
+
+-- sortieren und takte benutzt auch /lua/vorath/data.lua
+-- Attrappen (DummyWeapon, etwa der Absturzschaden) legt die Engine nicht als Waffe an, die Lua-Waffen holen ihr Blueprint aber nach laufender Nummer:
+-- Die erste Waffe hinter der Attrappe bekommt deren Werte (Reichweite 0, kein Schuss), jede weitere die ihrer Vorgängerin, und die letzte Mündung feuert nie. Darum ans Ende.
+function sortieren(bp)
+    if not bp.Weapon then return end
+    local echt, attrappen = {}, {}
+    for _, w in bp.Weapon do table.insert(w.DummyWeapon and attrappen or echt, w) end
+    for _, w in attrappen do table.insert(echt, w) end
+    bp.Weapon = echt
+end
+-- Gemessen: Die Engine rundet 10 / RateOfFire auf den nächsten ganzen Takt, 2,5 auf 2. Fällt der Takt noch in die eigene Salve, vergeht ein zweiter.
+-- Hier steht deshalb die Rate, die wirklich herauskommt. Am Verhalten und am Verhältnis zum Original ändert das nichts, aber Daten und Baumenü stimmen.
+function takte(bp)
+    for _, w in bp.Weapon or {} do
+        local r = w.RateOfFire or 0
+        if r > 0 and w.WeaponCategory ~= 'Death' then
+            local t = math.max(1, math.floor(10 / r + 0.49))
+            if math.abs(10 / r / t - 1) > 0.08 then
+                if (w.MuzzleSalvoDelay or 0) > 0 and t <= (w.MuzzleSalvoSize or 1) * w.MuzzleSalvoDelay * 10 then t = t * 2 end
+                w.RateOfFire = 10 / t
+            end
+        end
+    end
 end
 
 local function projectile(all, kind, stem)
@@ -233,7 +268,7 @@ local function clone(all, id, R, ids)
     for _, e in bp.Enhancements or {} do
         if type(e) == 'table' and str(e.BuildableCategoryAdds) then e.BuildableCategoryAdds = vor(e.BuildableCategoryAdds) end
     end
-    mesh(bp, id, R)
+    mesh(bp, id, R, all)
     personal(all, bp, id)
     D.Abilities = D.Abilities or {}
     D.Tarmacs, D.AnimationDeath, D.AnimationWalk, D.IdleEffects = nil, nil, nil, nil
@@ -270,6 +305,7 @@ local function clone(all, id, R, ids)
     end
     if RACE.Common then RACE.Common(bp, id, tier, all) end
     if Tweak[id] then Tweak[id](bp, all) end
+    sortieren(bp); takte(bp)
     if F and F.Shield and F.Shield.ShieldMaxHealth then
         F.Shield.Mesh, F.Shield.MeshZ, F.Shield.ImpactMesh, F.Shield.ImpactEffects = RACE.ShieldMesh(id, tier), '/effects/entities/Shield01/Shield01z_mesh', nil, RACE.ShieldImpact
     end
@@ -284,7 +320,7 @@ function Create(all)
     if not all.Unit[RACE.Probe] then return end     -- z. B. ReloadBlueprint mit nur einer Datei
     for id, s in RACE.Shields or {} do
         all.Mesh[id] = { BlueprintId = id, Source = id, IconFadeInZoom = 4, SortOrder = 1000, StraddleWater = true,
-            LODs = { { MeshName = '/effects/Entities/Sphere01/Sphere01_lod0.scm', AlbedoName = s..'_albedo.dds', NormalsName = s..'_normals.dds', SpecularName = s..'_specular.dds', LookupName = '/effects/Entities/SeraphimShield01/ramp_yellow_to_purple_01.dds', ShaderName = 'ShieldSeraphim', LODCutoff = 1000 } } }
+            LODs = { { MeshName = '/effects/Entities/Sphere01/Sphere01_lod0.scm', AlbedoName = s..'_albedo.dds', NormalsName = s..'_normals.dds', SpecularName = s..'_specular.dds', LookupName = RACE.ShieldRamp or '/effects/Entities/SeraphimShield01/ramp_yellow_to_purple_01.dds', ShaderName = 'ShieldSeraphim', LODCutoff = 1000 } } }
     end
     local U, n = {}, 0
     for id, R in Rigs do

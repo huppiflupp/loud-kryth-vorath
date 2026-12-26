@@ -3,6 +3,7 @@ local P = import('/lua/kryth/projectiles.lua')
 local D = import('/lua/kryth/rigs.lua')
 local Spezial = import('/lua/rassen/spezial.lua')
 local Bauarm = import('/lua/rassen/bauarm.lua')
+local Strahlzahl = import('/lua/rassen/strahlzahl.lua')
 local BaseBeam = import('/lua/defaultcollisionbeams.lua').UltraChromaticBeamGeneratorCollisionBeam
 local E = '/effects/emitters/kryth_'
 local Alive = P.Alive
@@ -23,6 +24,8 @@ KrythBeam = Class(BaseBeam) {
 
     OnImpact = function(self, impactType, target)
         BaseBeam.OnImpact(self, impactType, target)
+        local u = self:GetLauncher()
+        if u and u.SBeam and target then u.SBeam(u, impactType, target, self.DamageTable.DamageAmount) end
         if target and impactType ~= 'Shield' then
             P.Resonate(self, target, self:GetLauncher() or self, self.DamageTable.DamageAmount, 0.03)
         end
@@ -86,11 +89,12 @@ end
 -- Bauen: Lichtfäden, aus denen das Ziel kristallisiert
 local function BuildFx(self, target, bag)
     if not target or target:BeenDestroyed() then return end
+    local voll = Strahlzahl.Platz(target, bag)
     for _, b in __blueprints[self.BlueprintID].General.BuildBones.BuildEffectBones or { 0 } do
-        bag:Add(AttachBeamEntityToEntity(self, b, target, -1, self.Army, E..'beam_build_emit.bp'))
+        bag:Add(AttachBeamEntityToEntity(self, b, target, -1, self.Army, E..(voll and 'beam_build_emit.bp' or 'beam_build_leit_emit.bp')))
         bag:Add(CreateAttachedEmitter(self, b, self.Army, E..'build_source_emit.bp'))
     end
-    bag:Add(CreateAttachedEmitter(target, 0, self.Army, E..'build_target_emit.bp'))
+    if voll then bag:Add(CreateAttachedEmitter(target, 0, self.Army, E..'build_target_emit.bp')) end
 end
 
 ---------------------------------------------------------------- Einheitenklasse
@@ -108,7 +112,7 @@ function Make(Base, opt)
             local R = D.Rigs[id]
             if R.Idle then      -- frei schwebende Splitter
                 local a = CreateAnimator(self)
-                a:PlayAnim('/units/'..id..'/'..id..'_ruhe.sca', true):SetRate(0.8 + Random() * 0.3)
+                a:PlayAnim('/units/'..(R.Platz or id)..'/'..(R.Platz or id)..'_ruhe.sca', true):SetRate(0.8 + Random() * 0.3)
                 a:SetAnimationFraction(Random())
                 self.Trash:Add(a)
                 self.KFloat = a
@@ -137,6 +141,7 @@ function Make(Base, opt)
         OnKilled = function(self, instigator, type, overkill)
             if self:GetFractionComplete() == 1 and not self.KKilled then
                 self.KKilled = true
+                Spezial.Fall(self)
                 local t = opt.Tier
                 Emit(self, 0, 'death_t'..t..'_shards')
                 Emit(self, 0, 'death_t'..t..'_flash')

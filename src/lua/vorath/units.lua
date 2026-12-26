@@ -1,24 +1,44 @@
--- Vorath-Einheiten: Verhalten der Vorlage plus lebendige Eigenschaften
+-- Vorath-Einheiten: Verhalten der Vorlage plus lebendige Eigenschaften.
+-- Dient jeder Rasse in Rassen; welche gemeint ist, sagt der Anfang der Kennung.
 local P = import('/lua/vorath/projectiles.lua')
-local D = import('/lua/vorath/rigs.lua')
 local Spezial = import('/lua/rassen/spezial.lua')
 local Bauarm = import('/lua/rassen/bauarm.lua')
+local Strahlzahl = import('/lua/rassen/strahlzahl.lua')
 local E = '/effects/emitters/vorath_'
 local Alive = P.Alive
 local GetUnitsAroundPoint = moho.aibrain_methods.GetUnitsAroundPoint
 
-local HEALABLE = categories.VORATH * categories.MOBILE
 local STRUCTURE, FACTORY = categories.STRUCTURE, categories.FACTORY
-local COMMANDERTIERS = categories.VORATH * (categories.BUILTBYTIER2COMMANDER + categories.BUILTBYTIER3COMMANDER + categories.BUILTBYTIER4COMMANDER)
+local Rassen = {   -- D: Angaben aus rigs.lua, Kat: Kategorie, Creep: Teppich unter Gebäuden
+    vr = { D = import('/lua/vorath/rigs.lua'), Kat = categories.VORATH, Creep = '/textures/vorath/creep_albedo.dds' },
+    th = { D = import('/lua/thyrax/rigs.lua'), Kat = categories.THYRAX, Creep = '/textures/thyrax/creep_albedo.dds' },   -- THYRAX
+}
+for _, r in Rassen do
+    r.Healable = r.Kat * categories.MOBILE
+    r.CommanderTiers = r.Kat * (categories.BUILTBYTIER2COMMANDER + categories.BUILTBYTIER3COMMANDER + categories.BUILTBYTIER4COMMANDER)
+end
+local function Rasse(unit) return Rassen[string.sub(unit.BlueprintID, 1, 2)] end
 local TIER = { categories.TECH1 + categories.TECH2 + categories.TECH3, categories.TECH2 + categories.TECH3, categories.TECH3 }
 local RESETS = { AdvancedEngineeringRemove = true, T3EngineeringRemove = true, T4EngineeringRemove = true }
 
 local function Emit(unit, bone, name) return CreateEmitterAtBone(unit, bone, unit.Army, E..name..'_emit.bp') end
 
+-- Baustrahl: verdrillte Ranken und wandernde Tropfen in den Farben der Rasse (tools/strahlen.py)
+local function Ranken(unit, bone, target)
+    local t = {}
+    for i, n in { 'a', 'b' } do t[i] = AttachBeamEntityToEntity(unit, bone, target, -1, unit.Army, E..'beam_build_'..string.sub(unit.BlueprintID, 1, 2)..'_'..n..'_emit.bp') end
+    return t
+end
+
 ---------------------------------------------------------------- Waffen
 local function Beam(Base)
     return Class(Base) {
-        FxBeam = { E..'beam_acid_emit.bp' }, FxBeamStartPoint = { E..'muzzle_acid_emit.bp' }, FxBeamEndPoint = { E..'impact_acid_emit.bp' },
+        FxBeam = { E..'beam_acid_vr_emit.bp' }, FxBeamStartPoint = { E..'muzzle_acid_emit.bp' }, FxBeamEndPoint = { E..'impact_acid_emit.bp' },
+        CreateBeamEffects = function(self)
+            local u = self:GetLauncher()
+            if u and u.BlueprintID then self.FxBeam = { E..'beam_acid_'..string.sub(u.BlueprintID, 1, 2)..'_emit.bp' } end
+            Base.CreateBeamEffects(self)
+        end,
         OnImpact = function(self, impactType, target)
             Base.OnImpact(self, impactType, target)
             local a = self.DamageTable and self.DamageTable.DamageAmount
@@ -41,8 +61,9 @@ local function Weapon(w)
 end
 
 ---------------------------------------------------------------- Lebensfunktionen
--- Synapse: heilt verletzte Vorath im Umkreis; mehrere Quellen stapeln sich nicht
+-- Synapse: heilt Verletzte der eigenen Rasse im Umkreis; mehrere Quellen stapeln sich nicht
 local function SynapseThread(self, radius)
+    local HEALABLE = Rasse(self).Healable
     while Alive(self) do
         WaitTicks(30)
         if not Alive(self) then return end
@@ -102,8 +123,8 @@ local function DevourThread(self)
                     bite = bite - got
                     brain:GiveResource('Mass', got * 0.8)
                     self:AdjustHealth(self, got * 4)
-                    local beam = AttachBeamEntityToEntity(self, D.Rigs[self.BlueprintID].Build or 0, r, -1, self.Army, E..'beam_neural_emit.bp')
-                    ForkThread(function() WaitTicks(8) beam:Destroy() end)
+                    local beams = Ranken(self, Rasse(self).D.Rigs[self.BlueprintID].Build or 0, r)
+                    ForkThread(function() WaitTicks(8) for _, b in beams do b:Destroy() end end)
                     if got >= mass - 0.5 then
                         CreateEmitterAtEntity(r, self.Army, E..'destruction_bio_cloud_emit.bp')
                         r:Destroy()
@@ -125,7 +146,7 @@ local function MorphThread(self, M)
     local brain, own, new = self:GetAIBrain(), __blueprints[self.BlueprintID].Economy, __blueprints[to].Economy
     local kind = categories.LAND
     if EntityCategoryContains(categories.AIR, self) then kind = categories.AIR end
-    if tier > 1 and brain:GetCurrentUnits(categories.VORATH * FACTORY * STRUCTURE * kind * TIER[tier]) < 1 then
+    if tier > 1 and brain:GetCurrentUnits(Rasse(self).Kat * FACTORY * STRUCTURE * kind * TIER[tier]) < 1 then
         Say(self, 'Needs a tier '..tier..' nest')
         self:SetScriptBit('RULEUTC_SpecialToggle', false)
         return
@@ -161,13 +182,14 @@ local function Creep(self)
     if self:GetCurrentLayer() ~= 'Land' then return end
     local bp, p = __blueprints[self.BlueprintID], self:GetPosition()
     local s = math.max(bp.Physics.SkirtSizeX or 1, bp.Footprint.SizeX or 1) * 1.55 + 1.5
-    self.VCreep = CreateDecal(p, Random() * 6.28, '/textures/vorath/creep_albedo.dds', '', 'Albedo', s, s, 180, 0, self.Army, 0)
+    self.VCreep = CreateDecal(p, Random() * 6.28, Rasse(self).Creep, '', 'Albedo', s, s, 180, 0, self.Army, 0)
     self.Trash:Add(self.VCreep)
 end
 
 -- Bauen: Nervenfäden; bei Stationen mit vielen Fangarmen nur die drei, die dem Ziel am nächsten sind
 local function BuildFx(self, target, bag)
     if not target or target:BeenDestroyed() then return end
+    local K = string.sub(self.BlueprintID, 1, 2)
     local bones = __blueprints[self.BlueprintID].General.BuildBones.BuildEffectBones or { 0 }
     if table.getn(bones) > 3 then
         local t, q = {}, target:GetPosition()
@@ -178,15 +200,20 @@ local function BuildFx(self, target, bag)
         table.sort(t, function(a, b) return a[2] < b[2] end)
         bones = { t[1][1], t[2][1], t[3][1] }
     end
+    local voll = Strahlzahl.Platz(target, bag)
+    if not voll then bones = { bones[1] } end
     for _, b in bones do
-        bag:Add(AttachBeamEntityToEntity(self, b, target, -1, self.Army, E..'beam_neural_emit.bp'))
-        bag:Add(CreateAttachedEmitter(self, b, self.Army, E..'construction_repair_emit.bp'))
+        if voll then for _, s in Ranken(self, b, target) do bag:Add(s) end
+        else bag:Add(AttachBeamEntityToEntity(self, b, target, -1, self.Army, E..'beam_build_'..K..'_leit_emit.bp')) end
+        bag:Add(CreateAttachedEmitter(self, b, self.Army, E..'quelle_'..K..'_emit.bp'))
     end
-    bag:Add(CreateAttachedEmitter(target, 0, self.Army, E..'construction_grow_emit.bp'))
+    local s = math.max(1, math.min(3, (__blueprints[target.BlueprintID or ''].Physics.SkirtSizeX or 1) * 0.35))
+    if not voll then return end
+    for _, n in { 'ziel_', 'saft_' } do bag:Add(CreateAttachedEmitter(target, 0, self.Army, E..n..K..'_emit.bp'):ScaleEmitter(s)) end
 end
 
 ---------------------------------------------------------------- Einheitenklasse
--- opt: Walks (Basis spielt AnimationWalk schon selbst), Extra (weitere Felder)
+-- opt: Zwillinge (mehrfach belegte Waffen gemeinsam schalten), Walks (Basis spielt AnimationWalk schon selbst), Extra (weitere Felder)
 function Make(Base, opt)
     opt = opt or {}
     local spec = {
@@ -196,7 +223,8 @@ function Make(Base, opt)
             self.VAlive = true
             Spezial.Begin(self)
             local id = self.BlueprintID
-            local R, d = D.Rigs[id], __blueprints[id].Display
+            local D, d = Rasse(self).D, __blueprints[id].Display
+            local R = D.Rigs[id]
             if d.VorathMotion and not d.VorathWalk then
                 local a = CreateAnimator(self)
                 a:PlayAnim(d.VorathMotion, true):SetRate(d.VorathRate * (0.8 + Random() * 0.4))
@@ -204,14 +232,14 @@ function Make(Base, opt)
             end
             if R.Idle then      -- Tentakel, Fühler und Eiersäcke
                 local a = CreateAnimator(self)
-                a:PlayAnim('/units/'..id..'/'..id..'_ruhe.sca', true):SetRate(0.7 + Random() * 0.6)
+                a:PlayAnim('/units/'..(R.Files or id)..'/'..(R.Files or id)..'_ruhe.sca', true):SetRate(0.7 + Random() * 0.6)
                 a:SetAnimationFraction(Random())
                 self.Trash:Add(a)
             end
             for _, b in R.Spin do self.Trash:Add(CreateRotator(self, b, 'y', nil, 18, 6, 18)) end
             if D.Synapse[id] then self:ForkThread(SynapseThread, D.Synapse[id]) end
             if D.Brood[id] then self:ForkThread(BroodThread, D.Brood[id]) end
-            if id == 'vrl0205' then self:ForkThread(DevourThread) end
+            if string.sub(id, 3) == 'l0205' then self:ForkThread(DevourThread) end
             if EntityCategoryContains(STRUCTURE, self) then
                 Creep(self)
                 Emit(self, 0, 'construction_hatch')
@@ -228,7 +256,8 @@ function Make(Base, opt)
         OnKilled = function(self, instigator, type, overkill)
             if self:GetFractionComplete() == 1 and not self.VKilled then
                 self.VKilled = true
-                local t = D.Tier(self.BlueprintID)
+                Spezial.Fall(self)
+                local t = Rasse(self).D.Tier(self.BlueprintID)
                 Emit(self, 0, 'destruction_t'..t..'_flash')
                 Emit(self, 0, 'destruction_t'..t..'_debris')
                 Emit(self, 0, 'damage_major')
@@ -277,6 +306,7 @@ function Make(Base, opt)
             end
         end
     end
+    if opt.Tunnel then spec.OnTeleportUnit = Spezial.Tunnel end
     if opt.Morph then
         local M = opt.Morph
         spec.OnScriptBitSet = function(self, bit)
@@ -297,10 +327,10 @@ function Make(Base, opt)
         for label, w in Base.Weapons do spec.Weapons[label] = Weapon(w) end
     end
     if opt.Commander then
-        -- Technologiestufen auch für VORATH sperren, bis sie freigeschaltet sind
+        -- Technologiestufen auch für die eigene Kategorie sperren, bis sie freigeschaltet sind
         spec.OnCreate = function(self)
             Base.OnCreate(self)
-            self:AddBuildRestriction(COMMANDERTIERS)
+            self:AddBuildRestriction(Rasse(self).CommanderTiers)
         end
         -- Die Vorlage erwartet beim Bauende ihre Bauprojektile; ohne sie bliebe die Hauptwaffe abgeschaltet
         spec.OnStopBuild = function(self, target)
@@ -314,7 +344,7 @@ function Make(Base, opt)
             self:PlayUnitSound('CommanderArrival')
             for i = 1, 4 do
                 Emit(self, 0, 'destruction_bio_cloud')
-                Emit(self, 0, 'construction_factory')
+                Emit(self, 0, 'ankunft')
                 WaitTicks(5)
             end
             self:ShowBone(0, true)
@@ -326,7 +356,25 @@ function Make(Base, opt)
         end
         spec.CreateEnhancement = function(self, enh)
             Base.CreateEnhancement(self, enh)
-            if RESETS[enh] then self:AddBuildRestriction(COMMANDERTIERS) end
+            if RESETS[enh] then self:AddBuildRestriction(Rasse(self).CommanderTiers) end
+        end
+    end
+    if opt.Zwillinge then
+        -- data.lua verteilt eine Waffe auf mehrere Geschütze; die Vorlage schaltet nur die erste davon um,
+        -- die übrigen Bodenwaffen blieben an und zerrten am Drehkopf der Flugabwehr
+        spec.SetWeaponEnabledByLabel = function(self, label, on)
+            local first = Base.SetWeaponEnabledByLabel(self, label, on)
+            for i = 1, self:GetWeaponCount() do
+                local w = self:GetWeapon(i)
+                if w ~= first and w:GetBlueprint().Label == label then
+                    if not on then w:OnLostTarget() end
+                    if not self.Dead then
+                        w:SetWeaponEnabled(on)
+                        w:AimManipulatorSetEnabled(on)
+                    end
+                end
+            end
+            return first
         end
     end
     for k, v in opt.Extra or {} do spec[k] = v end

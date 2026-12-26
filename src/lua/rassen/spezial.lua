@@ -1,8 +1,8 @@
 -- Spezialeinheiten der eigenen Rassen: je Kennung eine Mechanik, gestartet aus Make() der Rasse.
-local ApplyBuff = import('/lua/sim/Buff.lua').ApplyBuff
+local ApplyBuff = import('/lua/rassen/wirkung.lua').ApplyBuff
 local Entity = import('/lua/sim/Entity.lua').Entity
 local GetUnitsAroundPoint = moho.aibrain_methods.GetUnitsAroundPoint
-local KE, TE, VE = '/effects/emitters/kryth_' , nil, '/effects/emitters/vorath_'
+local KE, TE, VE = '/effects/emitters/kryth_', '/effects/emitters/terraner_', '/effects/emitters/vorath_'
 
 local MOBILE = categories.MOBILE - categories.UNTARGETABLE - categories.SATELLITE
 local GROUND = categories.ALLUNITS - categories.AIR - categories.WALL - categories.UNTARGETABLE
@@ -11,28 +11,73 @@ local PREY = categories.MOBILE * categories.LAND - categories.UNTARGETABLE
 local HEAVY = categories.EXPERIMENTAL + categories.COMMAND
 local TROOPS = categories.MOBILE * categories.LAND - categories.EXPERIMENTAL - categories.UNTARGETABLE
 local FLOATING = categories.HOVER + categories.AMPHIBIOUS
+local TERRAN = categories.TERRANER * categories.MOBILE
 
 -- math.sqrt: die Engine quadriert den Tempofaktor (gemessen mit test/tempo); in der Klammer steht das Tempo, das bleibt
 BuffBlueprint { Name = 'KrythStasis', DisplayName = 'KrythStasis', BuffType = 'KRYTHSTASIS', Stacks = 'REPLACE', Duration = 2,
     Affects = { MoveMult = { Add = 0, Mult = math.sqrt(0.5) } } }
 BuffBlueprint { Name = 'KrythStasisHeavy', DisplayName = 'KrythStasisHeavy', BuffType = 'KRYTHSTASIS', Stacks = 'REPLACE', Duration = 2,
     Affects = { MoveMult = { Add = 0, Mult = math.sqrt(0.75) } } }
+BuffBlueprint { Name = 'TerranerTractor', DisplayName = 'TerranerTractor', BuffType = 'TERRANERTRACTOR', Stacks = 'REPLACE', Duration = 2,
+    Affects = { MoveMult = { Add = 0, Mult = math.sqrt(0.15) }, RateOfFire = { Add = 0, Mult = 1.4 } } }
+BuffBlueprint { Name = 'TerranerTractorHeavy', DisplayName = 'TerranerTractorHeavy', BuffType = 'TERRANERTRACTOR', Stacks = 'REPLACE', Duration = 2,
+    Affects = { MoveMult = { Add = 0, Mult = math.sqrt(0.45) }, RateOfFire = { Add = 0, Mult = 1.4 } } }
+
 local function Alive(u) return u and not u.Dead and not u:BeenDestroyed() end
 local function Done(u) return Alive(u) and u:GetFractionComplete() == 1 end
 local function Around(self, cat, pos, r, who) return GetUnitsAroundPoint(self:GetAIBrain(), cat, pos, r, who) or {} end
 local function Emit(u, army, name) CreateEmitterAtBone(u, 0, army, name..'_emit.bp') end
 -- in Betrieb: eingeschaltet und Strom vorhanden
 local function Powered(self) return self.MaintenanceConsumption and self:GetAIBrain():GetEconomyStored('ENERGY') > 1 end
+-- Wirkungskreis sichtbar machen (tools/strahlen.py): Bodenbild in der Reichweite bei Gebäuden, mitlaufender Ring bei beweglichen Einheiten, dazu Funken.
+-- Rückgabe: Pulse(an, welle), etwa alle zwei Sekunden aufrufen; die Reichweite muss dort in FELD stehen
+local function Field(self, name, radius)
+    local decal, sparks
+    local still = EntityCategoryContains(categories.STRUCTURE, self)
+    local function Off()
+        if decal then decal:Destroy(); decal = nil end
+        if sparks then sparks:Destroy(); sparks = nil end
+    end
+    self.Trash:Add({ Destroy = Off })
+    return function(on, wave)
+        if not on then Off() return end
+        if still and not decal then
+            decal = CreateDecal(self:GetPosition(), Random() * 6.28, '/textures/vorath/fx/feld_'..name..'.dds', '', 'Albedo', radius * 2 / 0.955, radius * 2 / 0.955, 420, 0, self.Army, 0)
+        end
+        if not sparks then sparks = CreateAttachedEmitter(self, 0, self.Army, VE..'funken_'..name..'_'..radius..'_emit.bp') end
+        if not still then CreateAttachedEmitter(self, 0, self.Army, VE..'rand_'..name..'_'..radius..'_emit.bp') end
+        if wave then CreateAttachedEmitter(self, 0, self.Army, VE..'welle_'..name..'_'..radius..'_emit.bp') end
+    end
+end
+
+-- für ausbau_sim.lua (Einheiten aus Runde 2)
+Werkzeug = { Alive = Alive, Done = Done, Around = Around, Emit = Emit, Powered = Powered, Field = Field }
+local Neu
+local function Mehr() Neu = Neu or import('/lua/rassen/ausbau_sim.lua') return Neu end
+
+-- Einheiten als Tabellenschlüssel haben auf jedem Rechner eine andere Reihenfolge: vor jeder Wirkung auf das Spiel ordnen, sonst laufen Mehrspielerpartien auseinander
+function Geordnet(t)
+    local l = {}
+    for schluessel, _ in t do table.insert(l, schluessel) end
+    table.sort(l, function(a, b) return (tonumber(a.EntityID) or 0) < (tonumber(b.EntityID) or 0) end)
+    return l
+end
+
 local function Cut(beam, ticks) WaitTicks(ticks) beam:Destroy() end
 
 ---------------------------------------------------------------- Vorath: Flächenregenerator
 -- heilt alle eigenen und verbündeten Einheiten im Umkreis; mehrere Quellen stapeln sich nicht
 local function Regenerate(self, radius, share, cap)
+    local Pulse, t = Field(self, 'heilung', radius), 0
     while Alive(self) do
         WaitTicks(20)
-        if Alive(self) and Powered(self) and not self:IsUnitState('Attached') then
+        if not Alive(self) then return end
+        local on = Powered(self) and not self:IsUnitState('Attached')
+        t = t + 1
+        Pulse(on, math.mod(t, 2) == 0)
+        if on then
             local now = GetGameTick()
-            Emit(self, self.Army, VE..'shield_idle')
+            Emit(self, self.Army, VE..'heilstoss')
             for _, u in Around(self, HEALABLE, self:GetPosition(), radius, 'Ally') do
                 if Done(u) and (u.SHeal or 0) <= now and u:GetHealth() < u:GetMaxHealth() then
                     u.SHeal = now + 18
@@ -48,11 +93,15 @@ end
 -- merkt sich Landeinheiten in der Nähe; wer dort fällt, wird zu eigener Brut
 local function Parasite(self, radius, brood, max)
     local seen, kids, brain = {}, {}, self:GetAIBrain()
+    local Pulse, t = Field(self, 'parasit', radius), 0
     while Alive(self) do
         WaitTicks(5)
         if not Alive(self) then return end
+        t = t + 1
+        Pulse(Powered(self), math.mod(t, 10) == 0)
         local born = {}
-        for u, s in seen do
+        for _, u in Geordnet(seen) do
+            local s = seen[u]
             if u.Dead and not u.SBloom then u.SBloom = true; table.insert(born, s) end
             if u.Dead or u:BeenDestroyed() then seen[u] = nil end
         end
@@ -91,8 +140,9 @@ end
 
 ---------------------------------------------------------------- Kryth: Stasisfeld
 local function Stasis(self, radius)
-    local t = 0
+    local Pulse, t = Field(self, 'stasis', radius), 0
     while Alive(self) do
+        Pulse(Powered(self), math.mod(t, 4) == 0)
         if Powered(self) then
             t = t + 1
             if math.mod(t, 2) == 0 then Emit(self, self.Army, KE..'hit_frostfield') end
@@ -177,8 +227,8 @@ local function Web(self, reach, damage)
             table.sort(near, function(a, b) return a[2] < b[2] end)
             local keep = {}
             for i = 1, math.min(3, table.getn(near)) do keep[near[i][1]] = true end
-            for o, b in links do if not keep[o] then b:Destroy(); links[o] = nil end end
-            for o, _ in keep do
+            for _, o in Geordnet(links) do if not keep[o] then links[o]:Destroy(); links[o] = nil end end
+            for _, o in Geordnet(keep) do
                 if not links[o] then
                     links[o] = AttachBeamEntityToEntity(self, bone, o, bone, army, KE..'beam_web_emit.bp')
                     self.Trash:Add(links[o])
@@ -187,7 +237,7 @@ local function Web(self, reach, damage)
             self.SLinks = links
         end
         t = t + 1
-        for o, _ in links do
+        for _, o in Geordnet(links) do
             if Alive(o) then
                 local a, b = self:GetPosition(), o:GetPosition()
                 local dx, dz = b[1] - a[1], b[3] - a[3]
@@ -208,14 +258,158 @@ local function Web(self, reach, damage)
     end
 end
 
+---------------------------------------------------------------- Terraner: Traktorturm
+local function Tractor(self, radius)
+    local target, beam
+    while Alive(self) do
+        local on = Powered(self)
+        if not on or not Alive(target) or VDist3(self:GetPosition(), target:GetPosition()) > radius + 4 then
+            if beam then beam:Destroy(); beam = nil end
+            target = nil
+            if on then
+                local best, now = 0, GetGameTick()
+                for _, u in Around(self, MOBILE, self:GetPosition(), radius, 'Enemy') do
+                    if Done(u) then
+                        local v = u:GetMaxHealth()
+                        if (u.STractor or 0) > now then v = v * 0.1 end    -- schon gehalten: lieber ein anderes Ziel
+                        if v > best then best, target = v, u end
+                    end
+                end
+                if target then
+                    beam = AttachBeamEntityToEntity(self, 'T_Traktor', target, -1, self.Army, TE..'beam_tractor_emit.bp')
+                    self.Trash:Add(beam)
+                end
+            end
+        end
+        if target then
+            target.STractor = GetGameTick() + 15
+            ApplyBuff(target, EntityCategoryContains(HEAVY, target) and 'TerranerTractorHeavy' or 'TerranerTractor')
+            Emit(target, self.Army, TE..'schirm_prall')
+        end
+        WaitTicks(10)
+    end
+end
+
+---------------------------------------------------------------- Terraner: HÜ-Projektor
+-- umgibt Terraner in der Nähe mit einem zusätzlichen Schirm; Guard() wird aus OnDamage der Einheit gerufen
+local function Project(self, radius)
+    while Alive(self) do
+        WaitTicks(20)
+        if Alive(self) and Powered(self) and not self:IsUnitState('Attached') then
+            local now = GetGameTick()
+            for _, u in Around(self, TERRAN, self:GetPosition(), radius, 'Ally') do
+                if u ~= self and Done(u) and (not u.SGuard or u.SGuard.Next <= now) then
+                    local g = u.SGuard
+                    if not g then g = { Now = 0, Flash = 0 }; u.SGuard = g end
+                    if g.Now <= 0 then Emit(u, self.Army, TE..'schirm_hue') end
+                    g.Max = math.min(u:GetMaxHealth() * 0.2 + 200, 3000)
+                    g.Now, g.Until, g.Next = math.min(g.Max, g.Now + g.Max * 0.25), now + 150, now + 18
+                end
+            end
+        end
+    end
+end
+function Guard(self, amount)
+    local g, now = self.SGuard, GetGameTick()
+    if now > g.Until then g.Now = 0 end
+    if g.Now <= 0 then return amount end
+    local a = math.min(g.Now, amount)
+    g.Now = g.Now - a
+    if g.Now <= 0 then Emit(self, self.Army, TE..'bruch_hue') elseif now - g.Flash > 4 then g.Flash = now; Emit(self, self.Army, TE..'schirm_hue') end
+    return amount - a
+end
+
+---------------------------------------------------------------- Terraner: Fiktivtransmitter
+-- Teleportbefehl auf das Gebäude: versetzt die Truppen auf und um die Plattform ans Ziel
+local function Say(self, text) FloatingEntityText(self.EntityID, text) end
+local function Shift(self, location)
+    local GATHER, REACH, LIMIT = 10, 320, 24
+    local p, brain = self:GetPosition(), self:GetAIBrain()
+    if VDist2(p[1], p[3], location[1], location[3]) > REACH then Say(self, 'Out of range ('..REACH..')') return end
+    local group, mass = {}, 0
+    for _, u in Around(self, TROOPS, p, GATHER, 'Ally') do
+        if u.Army == self.Army and Done(u) and not u:IsUnitState('Attached') and table.getn(group) < LIMIT then
+            table.insert(group, u)
+            mass = mass + (__blueprints[u.BlueprintID].Economy.BuildCostMass or 100)
+        end
+    end
+    if table.getn(group) == 0 then Say(self, 'No troops on the platform') return end
+    if import('/lua/loudutilities.lua').TeleportLocationBlocked(self, location) then Say(self, 'Destination scrambled') return end
+    self:PlayUnitSound('Activate')
+    local fx = CreateAttachedEmitter(self, 'T_Tor', self.Army, TE..'ambient_tor_emit.bp')
+    self.SEvent = CreateEconomyEvent(self, 2500 + mass * 4, 0, 6, function(unit, v) unit:SetWorkProgress(v) end)
+    WaitFor(self.SEvent)
+    fx:Destroy()
+    if not Alive(self) then return end
+    RemoveEconomyEvent(self, self.SEvent)
+    self.SEvent = nil
+    self:SetWorkProgress(0)
+    Emit(self, self.Army, TE..'jump_in_b')
+    local ring, slot, moved = 0, 0, 0
+    for _, u in group do
+        if Alive(u) and VDist3(p, u:GetPosition()) < GATHER + 8 then
+            local x, z = location[1] + math.sin(slot * 1.0472 * 1 / math.max(ring, 1)) * ring * 3, location[3] + math.cos(slot * 1.0472 * 1 / math.max(ring, 1)) * ring * 3
+            slot = slot + 1
+            if slot >= math.max(ring * 6, 1) then ring, slot = ring + 1, 0 end
+            local ground, surface = GetTerrainHeight(x, z), GetSurfaceHeight(x, z)
+            if surface - ground < 0.1 or EntityCategoryContains(FLOATING, u) then
+                CreateEmitterAtEntity(u, u.Army, TE..'jump_out_emit.bp')
+                IssueClearCommands({ u })
+                Warp(u, { x, surface, z }, u:GetOrientation())
+                Emit(u, u.Army, TE..'jump_in_a')
+                Emit(u, u.Army, TE..'jump_in_b')
+                moved = moved + 1
+            end
+        end
+    end
+    Say(self, moved == 0 and 'No solid ground there' or 'Transition complete, recharging')
+    for i = 1, 40 do
+        WaitTicks(10)
+        if not Alive(self) then return end
+        self:SetWorkProgress(i / 40)
+    end
+    self:SetWorkProgress(0)
+end
+local function ShiftThread(self, location) Shift(self, location) self.SBusy = nil end
+function Teleport(self, teleporter, location)
+    if self.SBusy then Say(self, 'Recharging') return end
+    self.SBusy = true
+    self:ForkThread(ShiftThread, { location[1], location[2], location[3] })
+end
+
 ---------------------------------------------------------------- Zuordnung
 local Start = {
     vrb0224 = { Regenerate, 26, 0.024, 240 }, vrl0310 = { Regenerate, 20, 0.018, 240 }, vrb0322 = { Parasite, 24, 'vrl0101', 24 },
+    thb0224 = { Regenerate, 26, 0.024, 240 }, thl0310 = { Regenerate, 20, 0.018, 240 }, thb0322 = { Parasite, 24, 'thl0101', 24 },   -- THYRAX
     xkb6202 = { Stasis, 24 }, xkb6302 = { Mirror, 13, 5000, 400 }, xkb6303 = { Web, 34, 110 },
+    trb2023 = { Tractor, 34 }, trl3010 = { Project, 18 }, trb3019 = {},
 }
+-- Tarnfelder: Bild und Reichweiten je Rasse (tools/strahlen.py, FELD)
+local VEIL = { vr = { 'tarnung', [28] = true, [48] = true }, th = { 'tarnung', [28] = true, [48] = true }, xk = { 'tarnung_xk', [24] = true }, tr = { 'tarnung_tr', [20] = true, [24] = true } }
+local function Veil(self, name, radius)
+    local Pulse, t = Field(self, name, radius), 0
+    while Alive(self) do
+        t = t + 1
+        Pulse(self:IsIntelEnabled('RadarStealthField') and not self:IsUnitState('Attached'), math.mod(t, 3) == 0)
+        WaitTicks(20)
+    end
+end
+
 function Begin(self)
-    local s = Start[self.BlueprintID]
+    local V, I = VEIL[string.sub(self.BlueprintID, 1, 2)], __blueprints[self.BlueprintID].Intel
+    local q = I and I.RadarStealthFieldRadius
+    if V and q and q > 0 then
+        if V[q] then self:ForkThread(Veil, V[1], q) else WARN('RASSEN Tarnfeld ohne Bild: '..self.BlueprintID..' '..q) end
+    end
+    local s = Start[self.BlueprintID] or Mehr().Start[self.BlueprintID]
     if not s then return end
     self:SetMaintenanceConsumptionActive()
-    if s[1] then self:ForkThread(s[1], s[2], s[3], s[4]) end
+    if s[1] then self:ForkThread(s[1], s[2], s[3], s[4], s[5]) end
 end
+-- beim Tod einer fertigen Einheit, aus OnKilled der Rasse
+function Fall(self)
+    local f = Mehr().Tod[self.BlueprintID]
+    if f then f(self) end
+end
+-- Tauchgang des Wühlers (Teleportbefehl)
+function Tunnel(self, teleporter, location) Mehr().Tunnel(self, location) end
