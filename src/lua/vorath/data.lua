@@ -404,6 +404,8 @@ local function clone(all, id, R, ids)
         end
     end
     if Tweak[id] then Tweak[id](bp, all) end
+    -- Hintergrund des Bausymbols: Schwebende und Amphibische zeigen Land und Wasser
+    if bp.General.Icon == 'land' and bp.Physics and (bp.Physics.MotionType == 'RULEUMT_Hover' or bp.Physics.MotionType == 'RULEUMT_Amphibious' or bp.Physics.MotionType == 'RULEUMT_AmphibiousFloating') then bp.General.Icon = 'amph' end
     if R.Icon then bp.StrategicIconName = R.Icon end
     if Synapse[id] then table.insert(D.Abilities, 'Synapse: heals nearby Vorath (range '..Synapse[id]..')') end
     if Brood[id] then table.insert(D.Abilities, 'Brood Chamber: hatches young on its own') end

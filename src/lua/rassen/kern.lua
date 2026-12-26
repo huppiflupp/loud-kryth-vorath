@@ -273,6 +273,8 @@ local function clone(all, id, R, ids)
     if F and F.Shield and F.Shield.ShieldMaxHealth then
         F.Shield.Mesh, F.Shield.MeshZ, F.Shield.ImpactMesh, F.Shield.ImpactEffects = RACE.ShieldMesh(id, tier), '/effects/entities/Shield01/Shield01z_mesh', nil, RACE.ShieldImpact
     end
+    -- Hintergrund des Bausymbols: Schwebende und Amphibische zeigen Land und Wasser
+    if bp.General.Icon == 'land' and bp.Physics and (bp.Physics.MotionType == 'RULEUMT_Hover' or bp.Physics.MotionType == 'RULEUMT_Amphibious' or bp.Physics.MotionType == 'RULEUMT_AmphibiousFloating') then bp.General.Icon = 'amph' end
     if str(bp.StrategicIconName) then bp.StrategicIconName = gsub(lower(bp.StrategicIconName), '^icon_', 'icon_'..RACE.Key..'_') end
     audio(bp, id, tier)
     return bp
