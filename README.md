@@ -56,6 +56,8 @@ details such as projectile effects.
 | **Land units** | **Navy** |
 | ![Thyrax land units](pictures/thyrax_army.jpg) | ![Thyrax navy](pictures/thyrax_navy.jpg) |
 
+**[All structures of the four factions with names](STRUCTURES.md)**
+
 ## Installation
 
 You need *Supreme Commander: Forged Alliance* and an up-to-date LOUD installation.
