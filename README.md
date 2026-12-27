@@ -4,7 +4,8 @@ Four additional playable factions for [LOUD](https://github.com/LOUD-Project/Git
 *Supreme Commander: Forged Alliance*. They come with their own models, textures, animations, weapon effects and
 icons, and the LOUD AI can play them.
 
-**Early version.** It runs, but balance is not finished. Please report problems as an issue.
+**Early version.** It runs, but balance is not finished. This is a spare-time project without regular support: issues are
+welcome as notes for other players, but may stay unanswered. Anyone who wants to carry it on is welcome to.
 
 | | Kryth | Vorath | Terraner | Thyrax |
 |---|---|---|---|---|
@@ -16,10 +17,17 @@ Vorath and Thyrax units can mutate into stronger forms.
 
 The pack also adds an experimental shield generator for the four original factions.
 
+## With and without unit mods
+
+The new factions follow the four original ones. Without unit mods (BlackOps, BrewLAN, Total Mayhem and so on) they have
+about as many units per tier as the originals, for example one experimental each on land, in the air and at sea. With such
+mods up to 85 additional units become available: in each group (such as tier 3 structures) as many as the mods add to the original faction
+that gains the most. Upgrades of hydrocarbon plants and tier 2 generators likewise appear only if the original factions have
+them. The pictures and the structure list show the full roster.
+
 ## Screenshots
 
-All pictures are taken in the game. They show the current development version; the latest release differs in small
-details such as projectile effects.
+All pictures are taken in the game.
 
 ![Kryth against Vorath](pictures/battle_kryth_vorath.jpg)
 ![Thyrax against Terraner](pictures/battle_thyrax_terraner.jpg)
@@ -62,7 +70,7 @@ details such as projectile effects.
 
 You need *Supreme Commander: Forged Alliance* and an up-to-date LOUD installation.
 
-1. Download `KrythVorath.scd` (about 1.4 GB) from the [latest release](../../releases/latest). The file keeps its
+1. Download `KrythVorath.scd` (about 1.7 GB) from the [latest release](../../releases/latest). The file keeps its
    old name so that it replaces earlier versions; it contains all four factions.
 2. Put the file, unchanged, into `<Supreme Commander Forged Alliance>/LOUD/usermods/`.
 3. Start LOUD. The four factions appear in the faction list of the lobby.
@@ -92,7 +100,8 @@ the release file, because of their size. Comments in the code are in German.
   not part of LOUD and not endorsed by its team.
 - *Supreme Commander* and *Forged Alliance* belong to their respective owners. This mod is free and non-commercial.
 - Code, models and textures were made with the help of AI tools.
-- No licence has been chosen yet. Please ask via an issue before reusing parts of it.
+- The LOUD Project may include, change and redistribute this pack or parts of it as part of LOUD. No general licence has been
+  chosen yet for other uses.
 
 ## Deutsch
 
@@ -100,4 +109,5 @@ Vier neue spielbare Fraktionen für LOUD: die kristallinen **Kryth**, der mutier
 **Terraner** und die gepanzerte Brut **Thyrax**.
 `KrythVorath.scd` aus dem [neuesten Release](../../releases/latest) laden und unverändert nach `LOUD/usermods/` legen.
 Der Dateiname ist gleich geblieben, damit die Datei ältere Fassungen ersetzt.
-Frühe Fassung: Die Balance ist noch nicht fertig, Mehrspieler ist ungetestet. Fehler bitte als Issue melden.
+Frühe Fassung: Die Balance ist noch nicht fertig, Mehrspieler ist ungetestet. Ohne
+Einheiten-Mods haben die Fraktionen etwa so viele Einheiten wie die Originale, mit Mods kommen weitere dazu. Eine laufende Betreuung gibt es nicht.

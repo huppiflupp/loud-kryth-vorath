@@ -227,5 +227,6 @@ function Make(Base, opt)
         Base = setmetatable({ OnStopBeingBuilt = S.OnStopBeingBuilt }, { __index = B })
         return Class(B)(spec)
     end
+    import('/lua/rassen/vorlagen.lua').Saubern(Base, spec)
     return Class(Base)(spec)
 end

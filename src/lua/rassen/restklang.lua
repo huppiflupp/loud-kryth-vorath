@@ -5,7 +5,7 @@ local lower, find, sub = string.lower, string.find, string.sub
 local R = {
     xk = { Mesh = '/meshes/kryth/krp0005_', Bank = 'KrythSounds', P = 'kr_', nuke = 'void_heavy_fire', nukehit = 'voidbomb_impact', abwehr = 'shard_fire', anti = 'icicle_fire', tief = 'echo_fire', ueber = 'shard_heavy_fire', um = 'activate' },
     vr = { Mesh = '/meshes/vorath/vrp0006_', Bank = 'VorathSounds', P = 'vr_', nuke = 'strategic_launch', nukehit = 'strategic_detonation', abwehr = 'interceptor_fire', anti = 'missile_heavy_fire', tief = 'torpedo_fire', ueber = 'heavy_plasma_fire', um = 'construction_hatch' },
-    th = { Mesh = '/meshes/vorath/vrp0006_', Bank = 'VorathSounds', P = 'vr_', nuke = 'strategic_launch', nukehit = 'strategic_detonation', abwehr = 'interceptor_fire', anti = 'missile_heavy_fire', tief = 'torpedo_fire', ueber = 'heavy_plasma_fire', um = 'construction_hatch' },   -- THYRAX
+    th = { Mesh = '/meshes/vorath/vrp0006_', Bank = 'ThyraxSounds', P = 'th_', nuke = 'strategic_launch', nukehit = 'strategic_detonation', abwehr = 'interceptor_fire', anti = 'missile_heavy_fire', tief = 'torpedo_fire', ueber = 'heavy_plasma_fire', um = 'construction_hatch' },   -- THYRAX
     tr = { Mesh = '/meshes/terraner/trp0003_', Bank = 'TerranerSounds', P = 'tr_', nuke = 'strategic_launch', nukehit = 'strategic_detonation', abwehr = 'interceptor_fire', anti = 'missile_heavy_fire', tief = 'torpedo_fire', ueber = 'disintegrator_fire', um = 'construction_deploy' },
 }
 

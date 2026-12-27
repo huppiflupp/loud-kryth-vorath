@@ -16,6 +16,16 @@ do
             end
         end)
         if not ok then WARN('RASSEN: Fraktionssymbole: '..tostring(err)) end
+        -- Feinere Schattenkarte: mit der üblichen Auflösung bekommen helle Plattenränder einen ausgefransten Eigenschatten, der bei jeder Kameradrehung flackert. Nur bei Schattenqualität Hoch.
+        ForkThread(function()
+            WaitSeconds(2)
+            local ok, err = pcall(function()
+                local q = import('/lua/user/prefs.lua').GetOption('shadow_quality')
+                if q == 3 then ConExecute('ren_ShadowSize 4096') end
+                LOG('RASSEN: Schattenqualität '..tostring(q))
+            end)
+            if not ok then WARN('RASSEN: Schatten: '..tostring(err)) end
+        end)
         Old()
     end
 end

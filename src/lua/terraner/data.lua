@@ -27,6 +27,8 @@ Kinds = {
     missile_heavy       = { 0.95, 'Fusion Missiles',          'Burn',      BURN,   3, 1.5, 'missile_heavy', 'missile_heavy' },
     torpedo             = { 0.95, 'Impulse Torpedoes',        'Ion',       ION,    4, 0.9, 'torpedo', 'torpedo' },
 }
+-- Energiegeschosse: Farbe des wabernden Kerns (Liste wie in tools/geschosse.py); alle anderen sind feste Körper
+Glut = { impulse = 'impuls', impulse_heavy = 'impuls', interceptor = 'impuls', thermo = 'thermo', disintegrator = 'desi', disintegrator_heavy = 'desi', interval = 'inter', interval_heavy = 'inter', paratrans = 'para', transgun = 'trans', transform = 'trans', transform_heavy = 'trans' }
 -- Hauptwaffe je Einheit; { erste, weitere } nach Reihenfolge der Direktfeuerwaffen
 local Main = {
     trl1001 = { 'impulse_heavy' }, trl1003 = { 'interceptor' }, trl1004 = { 'impulse' }, trl1005 = { 'impulse' }, trl2002 = { 'transgun' }, trl2003 = { 'thermo' }, trl2004 = { 'disintegrator' },

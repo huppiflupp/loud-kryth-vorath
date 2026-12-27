@@ -69,3 +69,11 @@ for n, id in { D = 'thb0407', E = 'thb0226', F = 'thb0227', G = 'thb0325', H = '
 for f, list in { [5] = { RasseSpezialA = 'xkb6202', RasseSpezialB = 'xkb6302', RasseSpezialC = 'xkb6303' }, [6] = { RasseSpezialA = 'vrb0224', RasseSpezialB = 'vrb0322' }, [7] = { RasseSpezialA = 'trb2023' }, [8] = { RasseSpezialA = 'thb0224', RasseSpezialB = 'thb0322' } } do
     for name, id in list do table.insert(BuildingTemplates[f], { name, id }) end
 end
+
+-- ===== UMFANG: gesperrte Zusatzeinheiten (ohne Erweiterungsmods) ersetzen oder leeren =====
+do
+    local U = import('/lua/rassen/umfang.lua')
+    for f = 5, 8 do
+        for _, e in BuildingTemplates[f] or {} do e[2] = U.Ersatz(e[2]) end
+    end
+end

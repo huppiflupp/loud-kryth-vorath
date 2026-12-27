@@ -121,11 +121,13 @@ end
 local JUMPS = { transform = true, transform_heavy = true }
 
 local Data = import('/lua/terraner/rigs.lua').Kinds
+local Anhaengen = import('/lua/rassen/geschoss.lua').Anhaengen
+-- große Geschosse mit wabernder Hülle (Liste wie in tools/geschosse.py)
+local Huelle = { disintegrator_heavy = true, paratrans = true, transform = true, transform_heavy = true }
 function Hit(kind) return { E..'impact_'..kind..'_a_emit.bp', E..'impact_'..kind..'_b_emit.bp', E..'impact_'..kind..'_c_emit.bp' } end
 
 function Make(Base, kind)
     local effect, hit = Effects[Data[kind]], Hit(kind)
-    local poly, trail = E..'poly_'..kind..'_emit.bp', E..'trail_'..kind..'_emit.bp'
     local groups = type(Base.PolyTrails) == 'table' and type(Base.PolyTrails[1]) == 'table'
     local beam = false
     if type(Base.BeamName) == 'string' and Base.BeamName ~= '' then beam = E..'exhaust_emit.bp' end
@@ -135,8 +137,7 @@ function Make(Base, kind)
 
         OnCreate = function(self, inWater)
             Base.OnCreate(self, inWater)
-            CreateTrail(self, -1, self.Army, poly)
-            CreateEmitterOnEntity(self, self.Army, trail)
+            Anhaengen(self, self.Army, E, kind, Huelle[kind])
             if JUMPS[kind] then self:ForkThread(Materialize) end
         end,
 

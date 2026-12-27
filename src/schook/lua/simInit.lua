@@ -157,6 +157,9 @@ do
             { 'Terraner Rail', 7, 'E', 2, categories.trb3034, 844, { 'T3' }, 8000 }, { 'Terraner Barrage', 7, 'F', 2, categories.trb2033, 812, { 'T2', 'T3' }, 3000 }, { 'Terraner Jammer', 7, 'G', 1, categories.trb2034, 811, { 'T2', 'T3' }, 2600 }, { 'Terraner Yard', 7, 'H', 1, categories.trl4005, 834, { 'T3', 'SubCommander' }, 16000 },   -- TERRANER
             { 'Terraner Tractor', 7, 'A', 3, categories.trb2023, 815, { 'T2', 'T3' }, 2500 },
         } do
+            local frei = false
+            for _, e in import('/lua/BuildingTemplates.lua').BuildingTemplates[x[2]] do if e[1] == 'RasseSpezial'..x[3] and e[2] then frei = true end end
+            if frei then
             local b = table.deepcopy(src)
             b.BuilderName, b.Priority, b.BuilderType, b.InstanceCount = 'Special - '..x[1], x[6], x[7], 1
             b.BuilderConditions = {
@@ -169,6 +172,7 @@ do
             b.BuilderData.Construction.BuildStructures = { 'RasseSpezial'..x[3] }
             Builders[b.BuilderName] = b
             table.insert(g, b.BuilderName)
+            end
         end
         local s = PlatoonTemplates.T3MobileShields.FactionSquads
         s.Vorath = { { 'vrl0310', 1, 1, 'Guard', 'none' } }
@@ -184,7 +188,27 @@ do
             end
         end
         if s.Terraner then table.insert(s.Terraner, { 'trl3010', 1, 1, 'Guard', 'none' }) table.insert(s.Terraner, { 'trl3011', 1, 1, 'Guard', 'none' }) end
-        LOG('SPEZIAL: KI-Bauaufträge angelegt')
+        -- gesperrte Zusatzeinheiten ersetzen, sonst wartet die Fabrik der KI auf etwas, das sie nicht bauen kann
+        local U, weg = import('/lua/rassen/umfang.lua'), 0
+        for _, p in PlatoonTemplates do
+            for _, r in { 'Kryth', 'Vorath', 'Terraner', 'Thyrax' } do
+                local q = p.FactionSquads and p.FactionSquads[r]
+                if q then
+                    local neu, da = {}, {}
+                    for _, e in q do
+                        local i = U.Ersatz(e[1])
+                        if i ~= e[1] then weg = weg + 1 end
+                        if i and not (i ~= e[1] and da[i]) then
+                            local c = table.copy(e)
+                            c[1], da[i] = i, true
+                            table.insert(neu, c)
+                        end
+                    end
+                    p.FactionSquads[r] = neu
+                end
+            end
+        end
+        LOG('SPEZIAL: KI-Bauaufträge angelegt, '..weg..' gesperrte Einheiten ersetzt')
     end)
     if not ok then WARN('SPEZIAL: KI-Bauaufträge fehlgeschlagen: '..tostring(err)) end
 end
@@ -195,13 +219,11 @@ do
         local ok, err = pcall(function()
             local _, _, k = string.find(string.lower(ScenarioInfo.map or ''), '([^/\\]+)%.scmap$')
             local hell = k and import('/lua/rassen/karten.lua').Dunkel[k]
-            if not hell then return end
+            if not hell or hell > 45 then return end     -- gemessen: auf mäßig dunklen Karten bringt es nichts, bei kräftiger Sonne (Seton's Clutch) überstrahlt es
             local n = 0
             for _, bp in __blueprints do
                 local D = type(bp) == 'table' and bp.Display
-                local f = D and bp.General and bp.General.FactionName
-                -- gemessen: Vorath und Thyrax gewinnen nur auf sehr dunklen Karten, auf mäßig dunklen verlieren sie
-                if D and D.MeshDunkel and D.MeshBlueprint ~= D.MeshDunkel and (hell <= 45 or f == 'Kryth' or f == 'Terraner') then D.MeshBlueprint, n = D.MeshDunkel, n + 1 end
+                if D and D.MeshDunkel and D.MeshBlueprint ~= D.MeshDunkel then D.MeshBlueprint, n = D.MeshDunkel, n + 1 end
             end
             LOG('SICHT: dunkle Karte '..k..', '..n..' Modelle')
         end)

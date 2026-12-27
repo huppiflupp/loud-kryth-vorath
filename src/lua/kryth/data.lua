@@ -18,6 +18,8 @@ Kinds = {
     void_heavy   = { 0.85, 'Collapsar Cannon',     'Singularity', 'Singularity: implosion field holds and crushes',     8, 2.2 },
     voidbomb     = { 0.85, 'Singularity Bombs',    'Singularity', 'Singularity: implosion field holds and crushes',     8, 1.5 },
 }
+-- Energiegeschosse: Farbe des wabernden Kerns (Liste wie in tools/geschosse.py); alle anderen sind feste Körper
+Glut = { arc = 'arc', arc_heavy = 'arc', lance = 'lance', lance_heavy = 'lance' }
 -- Originalprojektil -> Waffenart. Atomwaffen, Abfangraketen und Torpedoabwehr bleiben unverändert.
 local Stem = {
     sdfohcannon01='shard', sdfohcannon02='shard', sdfohcannon03='shard', sdfphasicautogun01='shard', sdfshieeihautocannon01='shard', sifthunthoartilleryshell01='shard',

@@ -35,6 +35,12 @@ do
             D.Create(original_blueprints)
         end)
         if not ok then WARN('RESTKLANG: '..tostring(err)) end
+        ok, err = pcall(function()      -- nach allen Rassen: Zusatzeinheiten nur, soweit Mods auch den Originalrassen welche geben
+            local D = setmetatable({}, { __index = _G })
+            doscript('/lua/rassen/umfang.lua', D)
+            D.Create(original_blueprints)
+        end)
+        if not ok then WARN('UMFANG: '..tostring(err)) end
         OldExtractAll()
     end
 end
@@ -152,6 +158,12 @@ do
                         local v, g = bp[k] or 1, m[i] * s
                         if mobil and v < g * 0.5 then bp[k] = g * 0.65
                         elseif i == 2 and v > g * 1.8 and v > 0.7 then bp[k] = math.max(g * 1.25, 0.6) end
+                    end
+                    -- Die Auswahlklammer liegt am Boden: ist das eigene Gebäude breiter als die Vorlage, verschwindet sie darunter
+                    if not mobil and m[4] then
+                        for i, k in { 'X', 'Z' } do
+                            bp['SelectionSize'..k] = math.max(bp['SelectionSize'..k] or 0, m[3 + i] * s * 1.13 + math.abs(bp['SelectionCenterOffset'..k] or 0))
+                        end
                     end
                 end
             end

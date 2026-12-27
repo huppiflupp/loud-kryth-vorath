@@ -38,7 +38,11 @@ local function Field(self, name, radius)
         if decal then decal:Destroy(); decal = nil end
         if sparks then sparks:Destroy(); sparks = nil end
     end
-    self.Trash:Add({ Destroy = Off })
+    -- Trash hält seine Einträge nur schwach: ohne eigenen Verweis an der Einheit räumt der Speicherbereiniger den Eintrag weg, und das Bodenbild bliebe nach der Zerstörung liegen
+    self.SFelder = self.SFelder or {}
+    local weg = { Destroy = Off }
+    table.insert(self.SFelder, weg)
+    self.Trash:Add(weg)
     return function(on, wave)
         if not on then Off() return end
         if still and not decal then

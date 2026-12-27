@@ -225,6 +225,10 @@ local function projectile(all, kind, stem)
     p.Display = p.Display or {}
     p.Display.MeshBlueprint, p.Display.UniformScale = nil, K[6]
     p.Display.Mesh = { LODs = { { LODCutoff = 220, ShaderName = 'Unit', MeshName = m..'lod0.scm', AlbedoName = m..'albedo.dds', SpecularName = m..'specteam.dds' } } }
+    if Glut[kind] then
+        local g = gsub(m, '^/meshes/(%w+)/.*$', '/textures/%1/fx/g_glut_')..Glut[kind]
+        p.Display.Mesh.LODs[1] = { LODCutoff = 220, ShaderName = 'OuterCloud', MeshName = m..'lod0.scm', AlbedoName = g..'_a.dds', NormalsName = g..'_b.dds' }
+    end
     p.Audio = { Impact = snd((K[8] or K[7] or kind)..'_impact', true) }
     for i, c in p.Categories or {} do if Races[c] then p.Categories[i] = RACE.Cat end end
     all.Projectile[pid] = p

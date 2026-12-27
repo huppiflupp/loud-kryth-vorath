@@ -121,13 +121,15 @@ Effects.Singularity = function(self, tt, te, amount, who, pos)
 end
 
 local Data = import('/lua/kryth/rigs.lua').Kinds
+local Anhaengen = import('/lua/rassen/geschoss.lua').Anhaengen
+-- große Geschosse mit wabernder Hülle (Liste wie in tools/geschosse.py)
+local Huelle = { arc_heavy = true, void_heavy = true, voidbomb = true }
 
 -- Trefferbild je Waffenart
 function Hit(kind) return { E..'impact_'..kind..'_a_emit.bp', E..'impact_'..kind..'_b_emit.bp', E..'impact_'..kind..'_c_emit.bp' } end
 
 function Make(Base, kind)
     local effect, hit = Effects[Data[kind]], Hit(kind)
-    local poly, trail = E..'poly_'..kind..'_emit.bp', E..'trail_'..kind..'_emit.bp'
     -- manche Basisklassen wählen beim Start eine Gruppe von Spuren aus: ihnen eine leere Gruppe geben
     local groups = type(Base.PolyTrails) == 'table' and type(Base.PolyTrails[1]) == 'table'
     local beam = false
@@ -138,8 +140,7 @@ function Make(Base, kind)
 
         OnCreate = function(self, inWater)
             Base.OnCreate(self, inWater)
-            CreateTrail(self, -1, self.Army, poly)
-            CreateEmitterOnEntity(self, self.Army, trail)
+            Anhaengen(self, self.Army, E, kind, Huelle[kind])
         end,
 
         OnImpact = function(self, tt, te)

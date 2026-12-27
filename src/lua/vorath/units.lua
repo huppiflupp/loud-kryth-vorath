@@ -378,5 +378,6 @@ function Make(Base, opt)
         end
     end
     for k, v in opt.Extra or {} do spec[k] = v end
+    import('/lua/rassen/vorlagen.lua').Saubern(Base, spec)
     return Class(Base)(spec)
 end

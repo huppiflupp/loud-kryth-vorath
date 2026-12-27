@@ -613,47 +613,83 @@ local function Drip(self)
     end
 end
 local function Say(self, text) FloatingEntityText(self.EntityID, text) end
--- Wühler: taucht ab und bricht am Ziel mit einem Beben hervor
+-- eigene Emitter; Burst hängt _emit.bp selbst an
+local FE = '/effects/emitters/rassen_'
+local ERDE = { FE..'erdstaub' }
+local ERDE_VIEL = { FE..'erdstaub', FE..'erdbrocken' }
+-- Wühler: wühlt sich mit der Nase voran ein, gräbt zum Ziel, dort bebt fünf Sekunden lang der Boden immer stärker, dann bricht er hervor
 local function Dig(self, x, z)
     local from = self:GetPosition()
-    local secs = 4 + VDist2(from[1], from[3], x, z) / 14
+    local tief = (self:GetBlueprint().SizeY or 3) * 1.25
+    -- Reichweite: ganze Karte. Die ersten 160 Einheiten mit 14 je Sekunde, darüber hinaus mit 60, sonst wäre er auf großen Karten minutenlang unterwegs
+    local weg = VDist2(from[1], from[3], x, z)
+    local secs = math.max(1, math.ceil(math.min(weg, 160) / 14 + math.max(weg - 160, 0) / 60) - 1)
+    local function Boden(a, b) return { a, GetSurfaceHeight(a, b), b } end
     IssueClearCommands({ self })
     self:SetImmobile(true)
+    local hub, nick = CreateSlider(self, 0, 0, 0, 0, tief / 2.4, true), CreateRotator(self, 0, 'x', 0, 14)
+    self.Trash:Add(hub) self.Trash:Add(nick)
+    -- eingraben
     Emit(self, self.Army, VE..'destruction_t3_debris')
-    WaitTicks(10)
-    if not Alive(self) then return end
+    hub:SetGoal(0, -tief, 0) nick:SetGoal(22)
+    for i = 1, 5 do
+        self:ShakeCamera(26, 0.9, 0, 0.5)
+        local w = Random() * 6.28
+        Burst(self, Boden(from[1] + math.cos(w) * 2.5, from[3] + math.sin(w) * 3.5), ERDE_VIEL)
+        WaitTicks(6)      -- WaitTicks(n) wartet n-1 Takte
+        if not Alive(self) then return end
+    end
     self:HideBone(0, true)
     self:SetCanTakeDamage(false) self:SetDoNotTarget(true)
     self:SetWeaponEnabled_(false)
+    CreateDecal(from, Random() * 6.28, 'nuke_scorch_001_albedo', '', 'Albedo', 9, 9, 300, 60, self.Army)
+    -- unterwegs
     for i = 1, secs * 2 do
-        WaitTicks(5)
+        WaitTicks(6)
         if not Alive(self) then return end
-        self:SetWorkProgress(i / (secs * 2))
         local f = i / (secs * 2)
-        local a, b = from[1] + (x - from[1]) * f, from[3] + (z - from[3]) * f
-        Burst(self, { a, GetSurfaceHeight(a, b), b }, { VE..'destruction_t1_debris' })
+        self:SetWorkProgress(f * secs / (secs + 5))
+        Burst(self, Boden(from[1] + (x - from[1]) * f, from[3] + (z - from[3]) * f), ERDE)
     end
+    -- Vorwarnung am Ziel: fünf Sekunden Beben
     Warp(self, { x, GetTerrainHeight(x, z), z }, self:GetOrientation())
-    WaitTicks(1)
+    for i = 1, 10 do
+        self:ShakeCamera(30 + i * 2, 0.25 + i * 0.17, 0, 0.6)
+        for n = 1, 1 + math.floor(i / 3) do
+            local w, r = Random() * 6.28, (0.4 + Random() * 0.6) * (1.5 + i * 0.45)
+            Burst(self, Boden(x + math.cos(w) * r, z + math.sin(w) * r), i > 5 and ERDE_VIEL or ERDE)
+        end
+        self:SetWorkProgress((secs + i / 2) / (secs + 5))
+        WaitTicks(6)
+        if not Alive(self) then return end
+    end
+    -- Durchbruch
+    nick:SetSpeed(60) nick:SetGoal(-16) hub:SetSpeed(tief / 0.6)
     self:ShowBone(0, true)
-    self:SetCanTakeDamage(true) self:SetDoNotTarget(false)
-    self:SetWeaponEnabled_(true)
-    self:SetImmobile(false)
-    self:SetWorkProgress(0)
+    hub:SetGoal(0, 0, 0)
     local p = self:GetPosition()
     Emit(self, self.Army, VE..'destruction_t4_debris') Emit(self, self.Army, VE..'destruction_t4_flash')
     self:ShakeCamera(40, 3, 0, 1.5)
+    for n = 1, 8 do Burst(self, Boden(x + math.cos(n * 0.785) * 3.5, z + math.sin(n * 0.785) * 3.5), ERDE_VIEL) end
+    CreateDecal(p, Random() * 6.28, 'nuke_scorch_001_albedo', '', 'Albedo', 15, 15, 400, 90, self.Army)
+    self:SetCanTakeDamage(true) self:SetDoNotTarget(false)
     self.SQuakes = (self.SQuakes or 0) + 1
     DamageArea(self, p, 6, 4500, 'Normal', false)
     for _, u in Around(self, GROUND, p, 13, 'Enemy') do if Alive(u) then Damage(self, p, u, 1500, 'Normal') if not EntityCategoryContains(BIG, u) then ApplyBuff(u, 'VorathSchleim') end end end
+    WaitTicks(7)
+    if not Alive(self) then return end
+    nick:SetGoal(0)
+    WaitTicks(5)
+    if not Alive(self) then return end
+    hub:Destroy() nick:Destroy()
+    self:SetWeaponEnabled_(true)
+    self:SetImmobile(false)
     for i = 1, 30 do WaitTicks(10) if not Alive(self) then return end self:SetWorkProgress(i / 30) end
     self:SetWorkProgress(0)
     self.SBusy = nil
 end
 function Tunnel(self, to)
-    local p = self:GetPosition()
     if self.SBusy then Say(self, 'Digging claws recover') return end
-    if VDist2(p[1], p[3], to[1], to[3]) > 160 then Say(self, 'Out of range (160)') return end
     if GetSurfaceHeight(to[1], to[3]) - GetTerrainHeight(to[1], to[3]) > 0.1 or self:GetCurrentLayer() ~= 'Land' then Say(self, 'Needs solid ground') return end
     self.SBusy = true
     self:ForkThread(Dig, to[1], to[3])

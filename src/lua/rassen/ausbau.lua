@@ -326,7 +326,7 @@ Tweak.vrl0406 = function(bp)
     size(bp, 4, 3.4, 7); bp.Physics.MaxSpeed = 2.6
     every(bp, function(w) w.Damage, w.DamageRadius, w.MaxRadius = w.Damage * 9, 1.5, math.max(w.MaxRadius, 36) end)
     bp.General.CommandCaps.RULEUCC_Teleport = true
-    ability(bp, 'Tunnel: teleport order digs to a target on land (range 160), surfacing with an earthquake')
+    ability(bp, 'Tunnel: teleport order digs to any point on land across the whole map, five seconds of tremors, then it breaks through')
 end
 Tweak.vra0402 = function(bp)
     cats(bp, {}, { 'CANNOTUSEAIRSTAGING' })

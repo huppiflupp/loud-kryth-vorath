@@ -43,6 +43,8 @@ Kinds = {
     torpedo           = { 0.88, 'Lamprey Torpedoes', 'torpedo',   'Corrosive Acid: keeps dissolving armor',            7, 0.9 },
     torpedo_heavy     = { 0.88, 'Lamprey Torpedoes', 'torpedo',   'Corrosive Acid: keeps dissolving armor',            7, 1.4 },
 }
+-- Energiegeschosse: Farbe des wabernden Kerns (Liste wie in tools/geschosse.py); alle anderen sind feste Körper
+Glut = { acid = 'acid', acid_heavy = 'acid', plasma = 'plasma', plasma_rapid = 'plasma', heavy_plasma = 'heavy', plasma_experimental = 'heavy', siege = 'heavy', interceptor = 'plasma' }
 local Direct = { acid=1, acid_heavy=1, plasma=1, plasma_rapid=1, heavy_plasma=1, plasma_experimental=1, bone=1 }
 local ByTier = { 'acid', 'plasma', 'heavy_plasma', 'plasma_experimental' }
 
@@ -225,7 +227,7 @@ Tweak = {
 }
 
 -- Klänge: alle Schlüssel der Vorlage auf die eigene Klangbank legen, Durchsagen bleiben
-local function snd(cue, weapon) return Sound { Bank = 'VorathSounds', Cue = 'vr_'..cue, LodCutoff = weapon and 'Weapon_LodCutoff' or 'UnitMove_LodCutoff' } end
+local function snd(cue, weapon) return Sound { Bank = NAME..'Sounds', Cue = K..'_'..cue, LodCutoff = weapon and 'Weapon_LodCutoff' or 'UnitMove_LodCutoff' } end
 local Layer = { l = 'land', a = 'air', n = 'naval', b = 'structure' }
 local function audio(bp, id, tier)
     local A, l = {}, Layer[sub(id, 3, 3)]
@@ -360,6 +362,14 @@ local function clone(all, id, R, ids)
         if bp.Physics then bp.Physics.MeshExtentsY = math.max(bp.Physics.MeshExtentsY or 0, h) end
     end
     D.Abilities = D.Abilities or {}
+    if bp.DroneData then     -- Tempest-Vorlage: Aeon-Drohnen samt Bedienknöpfen weglassen (Skript: rassen/vorlagen.lua)
+        bp.DroneData = nil
+        for i = table.getn(D.Abilities), 1, -1 do if find(D.Abilities[i], 'Drone') then table.remove(D.Abilities, i) end end
+        for _, k in { 'ToggleCaps', 'OrderOverrides' } do
+            local c = bp.General[k]
+            if c then c.RULEUTC_SpecialToggle, c.RULEUTC_WeaponToggle = nil, nil end
+        end
+    end
     D.Tarmacs, D.AnimationDeath, D.AnimationWalk = nil, nil, nil
     for _, l in D.MovementEffects or {} do if type(l) == 'table' then l.Treads = nil end end
     if R.Motion then
@@ -406,6 +416,7 @@ local function clone(all, id, R, ids)
                         p.Display = p.Display or {}
                         p.Display.MeshBlueprint, p.Display.UniformScale = nil, Kinds[kind][6]
                         p.Display.Mesh = { LODs = { { LODCutoff = 220, ShaderName = 'Unit', MeshName = m..'lod0.scm', AlbedoName = m..'albedo.dds', SpecularName = m..'specteam.dds' } } }
+                        if Glut[kind] then local g = '/textures/vorath/fx/g_glut_'..Glut[kind] p.Display.Mesh.LODs[1] = { LODCutoff = 220, ShaderName = 'OuterCloud', MeshName = m..'lod0.scm', AlbedoName = g..'_a.dds', NormalsName = g..'_b.dds' } end
                         p.Audio = { Impact = snd(kind..'_impact', true) }
                         for i, c in p.Categories or {} do if Race[c] then p.Categories[i] = 'VORATH' end end
                         all.Projectile[pid] = p

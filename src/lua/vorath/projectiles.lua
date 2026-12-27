@@ -95,6 +95,9 @@ Effects.spore = function(self, tt, te, amount, who, pos)
 end
 
 local Data = import('/lua/vorath/rigs.lua').Kinds
+local Anhaengen = import('/lua/rassen/geschoss.lua').Anhaengen
+-- große Geschosse mit wabernder Hülle (Liste wie in tools/geschosse.py)
+local Huelle = { heavy_plasma = true, plasma_experimental = true, siege = true }
 local Special = { bomb = 'spore', siege = 'spore' }
 
 function Hit(kind) return { E..'impact_'..kind..'_emit.bp', E..'muzzle_'..kind..'_emit.bp' } end
@@ -104,13 +107,6 @@ function Make(Base, kind, still)
     local family, wide = Data[kind], 'thin'
     if string.find(kind, 'heavy') or string.find(kind, 'experimental') or kind == 'siege' then wide = 'wide' end
     local effect, hit = Effects[Special[kind] or family], Hit(kind)
-    local trail = E..'trail_'..kind..'_emit.bp'
-    if kind ~= 'heavy_plasma' then
-        local base = string.gsub(string.gsub(kind, '_heavy', ''), '_rapid', '')
-        if base == 'plasma_experimental' then base = 'heavy_plasma' end
-        trail = E..'trail_'..base..'_emit.bp'
-    end
-    local poly = E..'poly_'..family..'_'..wide..'_emit.bp'
     -- manche Basisklassen wählen beim Start eine Gruppe von Spuren aus: ihnen eine leere Gruppe geben
     local groups = type(Base.PolyTrails) == 'table' and type(Base.PolyTrails[1]) == 'table'
     local beam = false
@@ -121,8 +117,7 @@ function Make(Base, kind, still)
 
         OnCreate = function(self, inWater)
             Base.OnCreate(self, inWater)
-            CreateTrail(self, -1, self.Army, poly)
-            CreateEmitterOnEntity(self, self.Army, trail)
+            Anhaengen(self, self.Army, E, kind, Huelle[kind])
         end,
 
         OnImpact = function(self, tt, te)

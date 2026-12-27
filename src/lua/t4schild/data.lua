@@ -41,7 +41,7 @@ function Create(all)
             bp.Footprint.SizeX, bp.Footprint.SizeZ = 5, 5
             p.SkirtSizeX, p.SkirtSizeZ, p.SkirtOffsetX, p.SkirtOffsetZ, p.OccupyRects = 12, 12, -3.5, -3.5, nil
             p.MeshExtentsX, p.MeshExtentsY, p.MeshExtentsZ = 8, 7, 8
-            bp.SizeX, bp.SizeY, bp.SizeZ, bp.SelectionSizeX, bp.SelectionSizeZ, bp.LifeBarSize, bp.LifeBarOffset = 5, 6, 5, 4.5, 4.5, 6, 3.5
+            bp.SizeX, bp.SizeY, bp.SizeZ, bp.SelectionSizeX, bp.SelectionSizeZ, bp.LifeBarSize, bp.LifeBarOffset = 5, 6, 5, 5.2, 5.2, 6, 3.5
             for _, t in (bp.Display.Tarmacs or {}) do t.Length, t.Width = 16, 16 end
             local m = bp.Display
             m.Mesh, m.MeshBlueprint, m.UniformScale, m.AnimationDeath, m.AnimationOpen, m.AnimationActivate = { IconFadeInZoom = 160, LODs = {} }, nil, d.Scale, nil, nil, nil
