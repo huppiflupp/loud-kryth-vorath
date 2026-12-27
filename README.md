@@ -16,13 +16,45 @@ Vorath and Thyrax units can mutate into stronger forms.
 
 The pack also adds an experimental shield generator for the four original factions.
 
-![Kryth](pictures/kryth.jpg)
-![Kryth structures and ships in game](pictures/kryth_new.jpg)
-![Vorath](pictures/vorath.jpg)
-![Vorath experimentals in game](pictures/vorath_experimentals.jpg)
-![New Vorath models in game](pictures/vorath_new.jpg)
-![Terraner defences in game](pictures/terraner_defences.jpg)
-![Thyrax in game](pictures/thyrax.jpg)
+## Screenshots
+
+All pictures are taken in the game. They show the current development version; the latest release differs in small
+details such as projectile effects.
+
+![Kryth against Vorath](pictures/battle_kryth_vorath.jpg)
+![Thyrax against Terraner](pictures/battle_thyrax_terraner.jpg)
+
+**Kryth**
+
+| Experimentals | Structures |
+|---|---|
+| ![Kryth experimentals](pictures/kryth_experimentals.jpg) | ![Kryth structures](pictures/kryth_buildings.jpg) |
+| **Land units** | **Navy** |
+| ![Kryth land units](pictures/kryth_army.jpg) | ![Kryth navy](pictures/kryth_navy.jpg) |
+
+**Vorath**
+
+| Experimentals | Structures |
+|---|---|
+| ![Vorath experimentals](pictures/vorath_experimentals.jpg) | ![Vorath structures](pictures/vorath_buildings.jpg) |
+| **Land units** | **Navy** |
+| ![Vorath land units](pictures/vorath_army.jpg) | ![Vorath navy](pictures/vorath_navy.jpg) |
+
+**Terraner**
+
+| Experimentals | Structures |
+|---|---|
+| ![Terraner experimentals](pictures/terraner_experimentals.jpg) | ![Terraner structures](pictures/terraner_buildings.jpg) |
+| **Land units** | **Navy** |
+| ![Terraner land units](pictures/terraner_army.jpg) | ![Terraner navy](pictures/terraner_navy.jpg) |
+
+**Thyrax**
+
+| Experimentals | Structures |
+|---|---|
+| ![Thyrax experimentals](pictures/thyrax_experimentals.jpg) | ![Thyrax structures](pictures/thyrax_buildings.jpg) |
+| **Land units** | **Navy** |
+| ![Thyrax land units](pictures/thyrax_army.jpg) | ![Thyrax navy](pictures/thyrax_navy.jpg) |
 
 ## Installation
 
