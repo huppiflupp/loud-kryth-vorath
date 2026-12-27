@@ -10,7 +10,7 @@ do
         SmallIcon = '/faction_icon-sm/kryth_ico.dds', LargeIcon = '/faction_icon-lg/kryth_ico.dds',
         TooltipID = 'lob_kryth', DefaultSkin = 'kryth',
         loadingMovie = '/movies/seraphim_load.sfd', loadingColor = 'FFf08a3c', loadingTexture = '/kryth_load.dds',
-        IdleEngTextures = { T1 = icon('xkl0105'), T2 = icon('xkl0208'), T2F = icon('xkl0208'), T3 = icon('xkl0309'), SCU = icon('xkl0301') },
+        IdleEngTextures = { T1 = icon('xkl0105'), T2 = icon('xkl0208'), T2F = icon('xkl0209'), T3 = icon('xkl0309'), SCU = icon('xkl0301') },
         IdleFactoryTextures = {
             LAND = { icon('xkb0101'), icon('xkb0201'), icon('xkb0301') },
             AIR = { icon('xkb0102'), icon('xkb0202'), icon('xkb0302') },
@@ -56,7 +56,7 @@ do
         SmallIcon = '/faction_icon-sm/terraner_ico.dds', LargeIcon = '/faction_icon-lg/terraner_ico.dds',
         TooltipID = 'lob_terraner', DefaultSkin = 'terraner',
         loadingMovie = '/movies/uef_load.sfd', loadingColor = 'FF78beff', loadingTexture = '/terraner_load.dds',
-        IdleEngTextures = { T1 = icon('trl1002'), T2 = icon('trl2001'), T2F = icon('trl2001'), T3 = icon('trl3001'), SCU = icon('trl3009') },
+        IdleEngTextures = { T1 = icon('trl1002'), T2 = icon('trl2001'), T2F = icon('trl2009'), T3 = icon('trl3001'), SCU = icon('trl3009') },
         IdleFactoryTextures = {
             LAND = { icon('trb1001'), icon('trb2001'), icon('trb3001') },
             AIR = { icon('trb1002'), icon('trb2002'), icon('trb3002') },

@@ -239,7 +239,7 @@ function Make(Base, opt)
             for _, b in R.Spin do self.Trash:Add(CreateRotator(self, b, 'y', nil, 18, 6, 18)) end
             if D.Synapse[id] then self:ForkThread(SynapseThread, D.Synapse[id]) end
             if D.Brood[id] then self:ForkThread(BroodThread, D.Brood[id]) end
-            if string.sub(id, 3) == 'l0205' then self:ForkThread(DevourThread) end
+            if string.sub(id, 3) == 'l0205' or string.sub(id, 3) == 'l0311' then self:ForkThread(DevourThread) end
             if EntityCategoryContains(STRUCTURE, self) then
                 Creep(self)
                 Emit(self, 0, 'construction_hatch')

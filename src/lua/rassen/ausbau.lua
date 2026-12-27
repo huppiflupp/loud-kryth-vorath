@@ -341,3 +341,126 @@ Tweak.vrn0402 = function(bp)
     every(bp, function(w) if w.Label == 'MainGun' then w.Damage, w.MaxRadius = w.Damage * 1.5, 150 elseif w.Label == 'Torpedo' then w.Damage = w.Damage * 2 end end)
     ability(bp, 'Grappling Arms: seizes up to 4 ships (range 34), holds and crushes them')
 end
+
+---------------------------------------------------------------- Runde 3: Field Engineers, eckige Schilde, Großlager, T4-Flugabwehr
+local RASSE = { xk = 'KRYTH', vr = 'VORATH', tr = 'TERRANER', th = 'THYRAX' }
+-- Spezialwaffen tragen zusätzlich BUILTBYFELD2/3/4: daran hängt, was die Field Engineers außer den üblichen Stellungen bauen. Sperrt umfang.lua ein Gebäude, fällt auch das weg.
+local FELD = {
+    { 2, { 'xkb6202', 'xkb2211', 'xkb2212', 'trb2023', 'trb2032', 'trb2033', 'trb2034', 'vrb0224', 'vrb0226', 'vrb0227' } },
+    { 3, { 'xkb6302', 'xkb6303', 'xkb2310', 'xkb2311', 'trb3019', 'trb3033', 'trb3034', 'vrb0322', 'vrb0325' } },
+    { 4, { 'xkb2412', 'xkb2413', 'xkb4401', 'xkb4402', 'trb4004', 'trb4006', 'trb4011', 'trb4014', 'vrb0402', 'vrb0403', 'vrb0408', 'vrb0411' } },
+}
+local ARTEN = { 'DIRECTFIRE', 'INDIRECTFIRE', 'ANTIAIR', 'ANTIMISSILE', 'ANTINAVY', 'INTELLIGENCE', 'COUNTERINTELLIGENCE', 'SHIELD', 'DEFENSE', 'WALL' }
+local function feld(bp, tier, all)
+    local r, t, C = RASSE[P], {}, bp.General.CommandCaps
+    for _, a in ARTEN do table.insert(t, 'BUILTBYTIER'..tier..'ENGINEER STRUCTURE '..a..' '..r) end
+    for i = 2, tier == 3 and 4 or 2 do table.insert(t, 'BUILTBYFELD'..i..' '..r) end
+    bp.Economy.BuildableCategory = t
+    cats(bp, { 'BUILTBYTIER3FACTORY' }, { 'FIELDENGINEER', 'BUILTBYLANDTIER3FACTORY' })
+    bp.General.ConstructionBar = true
+    if tier == 3 then
+        cats(bp, { 'TECH2', 'BUILTBYLANDTIER2FACTORY' }, { 'TECH3' })
+        bp.StrategicIconName = icon('icon_land3_engineer', bp.StrategicIconName)
+    end
+    table.insert(bp.Display.Abilities, 1, 'Field Engineer: builds defenses, shields and the special weapons of its race')
+end
+-- Schirm wie beim Field Engineer der UEF, Stärke je Rasse
+local function schirm(bp, max, size_, regen)
+    local s = bp.Defense.Shield
+    s.ShieldMaxHealth, s.ShieldSize, s.ShieldRegenRate = max, size_, regen
+    ability(bp, 'Shield Dome: '..max..' hit points')
+end
+local function feld2(max) return function(bp, all)
+    feld(bp, 2, all); schirm(bp, max, 4.8, 42)
+end end
+local function feld3(max) return function(bp, all)
+    feld(bp, 3, all); schirm(bp, max, 6.4, 90)
+    health(bp, 1450, 4); cost(bp, 950, 7200, 3900)
+    size(bp, 1.4, 1.2, 1.7)
+    bp.Economy.BuildRate, bp.Economy.MaxBuildDistance, bp.Economy.MaintenanceConsumptionPerSecondEnergy, bp.Physics.MaxSpeed = 24, 7, 70, 2.8
+end end
+Tweak.xkl0209, Tweak.xkl0319 = feld2(1800), feld3(4200)
+-- beide Arme des großen Kryth-Bauers strahlen
+after('xkl0319', function(bp) table.insert(bp.General.BuildBones.BuildEffectBones, 'K_BuildEmitter2') end)
+Tweak.trl2009, Tweak.trl3012 = feld2(2400), feld3(5600)   -- TERRANER
+after('vrl0205', function(bp, all) feld(bp, 2, all) end)
+Tweak.vrl0311 = function(bp, all)
+    feld(bp, 3, all)
+    health(bp, 2100, 14); cost(bp, 900, 6900, 3700)
+    bp.Economy.BuildRate, bp.Economy.MaxBuildDistance = 24, 12
+    ability(bp, 'Biomass: devours wrecks nearby and heals')
+end
+
+-- eckiger Schild: gleicher Farbton wie die Kuppeln der Rasse, Trefferform und Einschläge in ausbau_sim.lua
+function eckig(all, s, id, kuppel)
+    local n = '/effects/entities/squareshields/'..id..'_mesh'
+    if kuppel then
+        local m = table.deepcopy(kuppel)
+        m.BlueprintId, m.Source, m.LODs[1].MeshName = n, n, '/effects/Entities/SquareShields/Box01_lod0.scm'
+        all.Mesh[n], s.Mesh = m, n
+    else
+        s.Mesh = '/effects/entities/SquareShields/AeonShield02_mesh'
+    end
+    s.MeshZ, s.ImpactMesh = '/effects/entities/SquareShields/Shield02z_mesh', '/effects/entities/SquareShields/BoxShieldSection01_mesh'
+end
+local function wuerfel(a, b, von, max, breite, regen)
+    local function form(bp, m, r, breite_, zeit)
+        local s = bp.Defense.Shield
+        s.Eckig, s.ShieldMaxHealth, s.ShieldSize, s.ShieldRegenRate, s.ShieldVerticalOffset, s.ShieldRechargeTime = true, m, breite_, r, 12 - breite_ / 2, zeit
+        s.RegenAssistMult, s.ShieldRegenStartTime, s.ShieldEnergyDrainRechargeTime = 10000, 1, 20
+        bp.BuildIconSortPriority = 16
+        bp.Display.Abilities = { 'Experimental', 'Square Shield: '..m..' hit points, covers '..breite_..' x '..breite_ }
+    end
+    Tweak[a] = function(bp, all)
+        giant(bp, 22900, 400000, 18250, 3400, 10); base(bp, 5, 8, 5)
+        bp.StrategicIconName = 'icon_structure4_shield'
+        bp.Economy.MaintenanceConsumptionPerSecondEnergy = 5750
+        cats(bp, {}, { 'SORTDEFENSE' })
+        form(bp, max, regen, breite, 35)
+        upgrade(bp, b, 30, all)
+    end
+    Tweak[b] = function(bp, all)
+        giant(bp, 11450, 200000, 19100, 5100, 15); base(bp, 5, 8, 6)
+        local weg = {}
+        for _, c in bp.Categories do if find(c, '^BUILTBY') then table.insert(weg, c) end end
+        cats(bp, weg, { 'SORTDEFENSE' })
+        bp.General.UpgradesFrom, bp.General.UpgradesFromBase = id(a), id(a)
+        bp.StrategicIconName = 'icon_structure4_shield'
+        bp.Economy.MaintenanceConsumptionPerSecondEnergy, bp.Economy.StorageEnergy, bp.Economy.RebuildBonusIds = 6150, 20000, { id(a), id(b) }
+        form(bp, max * 1.25, math.floor(regen * 1.5), breite + 6, 31)
+        ability(bp, 'Stores 20000 energy')
+    end
+end
+wuerfel('xkb4402', 'xkb4403', 'xsb4301', 36000, 102, 290)
+wuerfel('trb4011', 'trb4012', 'ueb4301', 42000, 98, 240)   -- TERRANER
+wuerfel('vrb0408', 'vrb0409', 'urb4207', 34000, 104, 320)
+
+-- Großlager für Masse und Energie; explodiert gefüllt wie der Superenergiespeicher
+for _, a in { 'xkb1412', 'trb4013', 'vrb0410' } do
+    Tweak[a] = function(bp)
+        giant(bp, 35000, 600000, 18250, 8800, 10); base(bp, 6, 10, 5)
+        bp.Economy.StorageMass, bp.Economy.StorageEnergy, bp.Adjacency = 32000, 450000, 'ExperimentalStorageAdjacencyBuff'
+        cats(bp, {}, { 'MASSSTORAGE' })
+        bp.Display.Abilities = { 'Experimental', 'Stores 32000 mass and 450000 energy', 'Volatile: the fuller, the larger the explosion' }
+    end
+end
+
+-- T4-Flugabwehr: rund siebenfache Wirkung der Stufe 3
+for a, x in { xkb2413 = { 'Storm Arc: hits jump to up to 3 more aircraft nearby', 1.5, 10 }, trb4014 = { 'Fragment Barrage: large blast against formations', 4.5, 7 }, vrb0411 = { 'Clinging Spores: hit aircraft fly and fire slower', 2.5, 7 } } do
+    local x = x
+    Tweak[a] = function(bp)
+        giant(bp, 9900, 170000, 13000, 11000, 20); base(bp, 3, 5, 5); threat(bp, 0, 480)
+        bp.Intel.VisionRadius = 50
+        cats(bp, {}, { 'SORTDEFENSE' })
+        every(bp, function(w)
+            w.Damage, w.DamageRadius, w.MaxRadius, w.DamageFriendly = w.Damage * x[3], x[2], 76, false
+            if w.ProjectileLifetime and w.ProjectileLifetime > 0 then w.ProjectileLifetime = w.ProjectileLifetime * 1.6 end
+        end)
+        ability(bp, x[1])
+    end
+end
+
+for _, g in FELD do
+    local k = 'BUILTBYFELD'..g[1]
+    for _, a in g[2] do after(a, function(bp) cats(bp, {}, { k }) end) end
+end

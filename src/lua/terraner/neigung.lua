@@ -4,6 +4,7 @@ local Winkel = {
     trb1012 = { 'T_Flak_Barrel', 52 },
     trb2012 = { 'T_Flak_Barrel', 48 },
     trb3012 = { 'T_Flak_Barrel', 36 },
+    trb4014 = { 'T_Flak_Barrel', 36 },
     trl1007 = { 'T_Flak_Barrel', 50 },
     trl2007 = { 'T_Flak_Barrel', 44 },
 }

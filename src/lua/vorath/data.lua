@@ -440,6 +440,7 @@ local function clone(all, id, R, ids)
     end
     local V = vr(id)
     if Tweak[V] then Tweak[V](bp, all) end
+    if F and F.Shield and F.Shield.Eckig then eckig(all, F.Shield, id) end
     sortieren(bp); takte(bp)
     -- Hintergrund des Bausymbols: Schwebende und Amphibische zeigen Land und Wasser
     if bp.General.Icon == 'land' and bp.Physics and (bp.Physics.MotionType == 'RULEUMT_Hover' or bp.Physics.MotionType == 'RULEUMT_Amphibious' or bp.Physics.MotionType == 'RULEUMT_AmphibiousFloating') then bp.General.Icon = 'amph' end

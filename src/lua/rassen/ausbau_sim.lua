@@ -696,8 +696,50 @@ function Tunnel(self, to)
 end
 local function Digger(self) self.SetWeaponEnabled_ = function(s, on) for i = 1, s:GetWeaponCount() do s:GetWeapon(i):SetWeaponEnabled(on) end end end
 
+-- ===== SCHILDE: eckige Form =====
+-- LOUD formt Schilde immer als Kugel; hier Würfel samt Einschlagbild auf der getroffenen Seite
+local function Quader(self)
+    local s = self.MyShield
+    if not s then WARN('RASSEN eckiger Schild ohne Schild: '..self.BlueprintID) return end
+    local function form(x) local h = x.Size / 2 x:SetCollisionShape('Box', 0, 0, 0, h, h, h) end
+    local mk = s.CreateShieldMesh
+    s.CreateShieldMesh = function(x) mk(x) form(x) end
+    s.CreateImpactEffect = function(x, v)
+        if x.Dead then return end
+        local p, a, h = x:GetPosition(), { math.abs(v[1]), math.abs(v[2]), math.abs(v[3]) }, x.Size / 2
+        local m = math.max(a[1], a[2], a[3])
+        if m < 0.01 then return end
+        local f, n = h / m, { 0, 0, 0 }        -- Strahlen melden einen Punkt im Inneren: auf die Seitenfläche hinausschieben
+        local i = m == a[1] and 1 or m == a[2] and 2 or 3
+        n[i] = v[i] > 0 and -1 or 1
+        local e = Entity { Owner = x.Owner }
+        Warp(e, Vector(p[1] - v[1] * f, p[2] - v[2] * f, p[3] - v[3] * f))
+        if x.ImpactMeshBp then
+            e:SetMesh(x.ImpactMeshBp) e:SetDrawScale(x.Size)
+            e:SetOrientation(OrientFromDir(Vector(n[1], n[2], n[3])), true)
+        end
+        for _, k in x.ImpactEffects or {} do CreateEmitterAtBone(e, -1, x.Army, k) end
+        WaitTicks(17)
+        e:Destroy()
+    end
+    if s:IsOn() then form(s) end
+end
+
+-- ===== FLUGABWEHR T4 =====
+Buffer('RasseSporen', 5, { MoveMult = Speed(0.7), RateOfFire = Factor(1.35) })
+local function Bogen(self)      -- Kryth: springt auf weitere Flugzeuge
+    Hook(self, self.SLabel, nil, function(s, q, kind, target) Refract(s, target, AIRBORNE, 16, 3, (q.DamageData and q.DamageData.DamageAmount or 300) * 0.5, KE..'beam_lance') end)
+end
+local function Sporen(self) Hook(self, self.SLabel, nil, function(s, q, kind, target) if Alive(target) and IsUnit(target) and not EntityCategoryContains(BIG, target) then ApplyBuff(target, 'RasseSporen') end end) end
+local function Flugabwehr(f) return function(self)
+    local L = {}
+    for i = 1, self:GetWeaponCount() do local b = self:GetWeapon(i):GetBlueprint() if b.WeaponCategory ~= 'Death' and b.Label and not L[b.Label] then L[b.Label] = true; self.SLabel = b.Label; f(self) end end
+end end
+
 -- ===== ZUORDNUNG =====
 Start = {
+    xkb4402 = { Quader }, xkb4403 = { Quader }, vrb0408 = { Quader }, vrb0409 = { Quader }, xkb2413 = { Flugabwehr(Bogen) }, vrb0411 = { Flugabwehr(Sporen) },
+    trb4011 = { Quader }, trb4012 = { Quader },   -- TERRANER
     trb2032 = { Ballistic, 24, 24000, 480 }, trb3033 = { Ballistic, 38, 90000, 1800 }, trl3011 = { Ballistic, 20, 16000, 320 },   -- TERRANER
     trb4010 = { Vault, 30 }, trb2033 = { Barrage }, trb2034 = { Jam, 34 }, trb3034 = { Rail, 'Gauss01', 76, 3600 },   -- TERRANER
     trl4003 = { Stance }, trl4004 = { Rail, 'EyeWeapon', 60, 5200 }, trl4005 = { Workshop, 24 }, trn4002 = { Ambush },   -- TERRANER
@@ -707,8 +749,8 @@ Start = {
     vrl0405 = { Heads }, vrl0406 = { Digger }, vra0402 = { Drip }, vrn0402 = { Arms, 34, 4, SHIPS, 180 },
 }
 Tod = {
-    xkb1411 = Blast, vrb0407 = Blast,
-    trb4010 = Blast,   -- TERRANER
+    xkb1411 = Blast, vrb0407 = Blast, xkb1412 = Blast, vrb0410 = Blast,
+    trb4010 = Blast, trb4013 = Blast,   -- TERRANER
 }
 -- Die Schwesterrasse benutzt die Einheiten der Vorath
 for _, T in { Start, Tod } do

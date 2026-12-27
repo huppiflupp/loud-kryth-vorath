@@ -34,7 +34,7 @@ local Stem = {
 -- Trefferkasten der Modelle, die mit den reicheren Kristallen deutlich höher geworden sind
 HOEHE = { xka0102 = 0.25, xka0107 = 1.4, xkb2204 = 2, xkb2304 = 1.05, xkb3304 = 2.1, xkl0205 = 0.95, xkl0303 = 0.4 }
 RACE = {
-    Key = 'kryth', Name = 'Kryth', Cat = 'KRYTH', Pre = 'xk', Pp = 'kr_', TierPos = 5, Probe = 'xsl0001', Commander = 'xkl0001', Tex = '/textures/kryth/', Bank = 'KrythSounds', Cue = 'kr_',
+    Arm = { xkl0209 = 'K_Bauarm', xkl0319 = 'K_Bauarm' }, Key = 'kryth', Name = 'Kryth', Cat = 'KRYTH', Pre = 'xk', Pp = 'kr_', TierPos = 5, Probe = 'xsl0001', Commander = 'xkl0001', Tex = '/textures/kryth/', Bank = 'KrythSounds', Cue = 'kr_',
     Cost = { 1, 1, 1 }, Health = { 0.88, 2, 0.001, 0.5 }, ShieldImpact = 'SeraphimShieldHit01',
     ShieldMesh = function(id, tier) return tier == 4 and '/effects/entities/krythshield02/krythshield02_mesh' or '/effects/entities/krythshield01/krythshield01_mesh' end,
     Shields = {

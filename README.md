@@ -15,13 +15,17 @@ welcome as notes for other players, but may stay unanswered. Anyone who wants to
 
 Vorath and Thyrax units can mutate into stronger forms.
 
+Every faction has field engineers at tier 2 and tier 3. They build defences and the special weapons of their faction.
+With unit mods each faction also gets a cube-shaped experimental shield with an upgrade, an experimental mass and energy
+storage and an experimental anti-air tower.
+
 The pack also adds an experimental shield generator for the four original factions.
 
 ## With and without unit mods
 
 The new factions follow the four original ones. Without unit mods (BlackOps, BrewLAN, Total Mayhem and so on) they have
 about as many units per tier as the originals, for example one experimental each on land, in the air and at sea. With such
-mods up to 85 additional units become available: in each group (such as tier 3 structures) as many as the mods add to the original faction
+mods up to 99 additional units become available: in each group (such as tier 3 structures) as many as the mods add to the original faction
 that gains the most. Upgrades of hydrocarbon plants and tier 2 generators likewise appear only if the original factions have
 them. The pictures and the structure list show the full roster.
 
@@ -70,7 +74,7 @@ All pictures are taken in the game.
 
 You need *Supreme Commander: Forged Alliance* and an up-to-date LOUD installation.
 
-1. Download `KrythVorath.scd` (about 1.7 GB) from the [latest release](../../releases/latest). The file keeps its
+1. Download `KrythVorath.scd` (about 1.8 GB) from the [latest release](../../releases/latest). The file keeps its
    old name so that it replaces earlier versions; it contains all four factions.
 2. Put the file, unchanged, into `<Supreme Commander Forged Alliance>/LOUD/usermods/`.
 3. Start LOUD. The four factions appear in the faction list of the lobby.
@@ -80,7 +84,8 @@ To remove it, delete the file. No game file is changed.
 ## Known limits
 
 - Multiplayer is untested. Every player would need the same version of the file.
-- Balance has only been checked roughly.
+- Balance has only been checked roughly. The costs and strength of the newest units (v0.1.6) are estimates.
+- The LOUD AI has not been seen building the newest units in test games.
 - On dark maps the units switch to a higher-contrast look. Maps are recognised from a fixed list; unknown maps use the normal look.
 - Saved games from an older version may not load correctly.
 - FAF and the unmodified game are not supported; the factions are derived from LOUD blueprints at load time.
