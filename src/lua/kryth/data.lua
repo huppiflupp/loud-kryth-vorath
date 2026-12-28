@@ -81,6 +81,8 @@ Pre = {
 }
 
 Tweak = {
+    -- sonst fliegt das Schiff bei nahem Ziel rund 1000 Felder davon, statt zu wenden (auch die LOUD-Vorlage)
+    xka0402 = function(bp) bp.Air.BreakOffIfNearNewTarget = false end,
     xkb6201 = function(bp) station(bp, 2, 'xkb6301'); base(bp, 2, 2, 3) end,
     xkb6301 = function(bp) station(bp, 3, 'xkb6201'); base(bp, 2, 2, 5) end,
     xkb6202 = function(bp)

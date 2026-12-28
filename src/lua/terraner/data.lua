@@ -219,7 +219,7 @@ Tweak = {
     trl4002 = function(bp) health(bp, 62000, 30); size(bp, 3.4, 8, 3) end,
     tra3003 = function(bp) health(bp, 6200, 5); size(bp, 3.2, 3.2, 3.2); bp.Physics.Elevation = 12 end,
     tra4001 = function(bp) health(bp, 46000, 30); cost(bp, 36000, 1150000, 48000); size(bp, 7, 6, 7); bp.Physics.Elevation = 14 end,
-    tra4002 = function(bp) health(bp, 50000, 30); size(bp, 8, 7, 8); bp.Physics.Elevation = 16 end,
+    tra4002 = function(bp) health(bp, 50000, 30); size(bp, 8, 7, 8); bp.Physics.Elevation = 16; bp.Air.BreakOffIfNearNewTarget = false end,
     tra4003 = function(bp) health(bp, 66000, 40); cost(bp, 62000, 1900000, 76000); size(bp, 9.5, 9, 9.5); bp.Physics.Elevation = 17 end,
     tra4004 = function(bp)
         health(bp, 98000, 60); cost(bp, 118000, 3900000, 140000); size(bp, 8, 7, 16); bp.Physics.Elevation = 18

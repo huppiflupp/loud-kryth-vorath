@@ -172,6 +172,51 @@ do
     end
 end
 
+-- ===== SCHWENKBEREICHE =====
+-- Die Engine misst TurretYaw ab der Ruhelage des Turmknochens. Heck- und Seitentürme der Vorlagen ruhen nach außen, die eigenen alle nach vorn: Mit den geerbten
+-- Werten stehen sie am Anschlag und schießen daneben. Sie schwenken deshalb rundum und nehmen nur Ziele in ihrem Sektor an. Sektoren: tools/bereiche.py
+do
+    local OldExtractAll = ExtractAllMeshBlueprints
+    function ExtractAllMeshBlueprints()
+        OldExtractAll()
+        local ok, err = pcall(function()
+            local M = {}
+            doscript('/lua/rassen/bereiche.lua', M)
+            for id, B in M.Bereiche do
+                local bp = original_blueprints.Unit[id]
+                for _, w in bp and bp.Weapon or {} do
+                    local s = w.TurretBoneYaw and B[(w.Label or '')..':'..w.TurretBoneYaw]
+                    if s then w.TurretYaw, w.TurretYawRange, w.HeadingArcCenter, w.HeadingArcRange = 0, 180, s[1], s[2] end
+                end
+            end
+        end)
+        if not ok then WARN('Rassen: Schwenkbereiche nicht angepasst: '..tostring(err)) end
+    end
+end
+
+-- ===== STRAHLEN =====
+-- LOUD zündet je Mündungsknochen nur einen Strahl zugleich. Liegen die drei Mündungen der Vorlage auf demselben Knochen, fehlen zwei Drittel des Schadens: ein Strahl mit der Summe
+do
+    local OldExtractAll = ExtractAllMeshBlueprints
+    function ExtractAllMeshBlueprints()
+        OldExtractAll()
+        for id, bp in original_blueprints.Unit do
+            local r = string.sub(string.lower(id), 1, 2)
+            if r == 'xk' or r == 'vr' or r == 'th' or r == 'tr' then
+                for _, w in bp.Weapon or {} do
+                    local M = w.RackBones and w.RackBones[1] and w.RackBones[1].MuzzleBones
+                    local n = M and table.getn(M) or 0
+                    if n > 1 and w.WeaponCategory ~= 'Death' and (w.BeamLifetime or 0) > (w.MuzzleSalvoDelay or 0) and w.MuzzleSalvoSize == n and w.Damage then
+                        local gleich = true
+                        for i = 2, n do if M[i] ~= M[1] then gleich = false end end
+                        if gleich then w.RackBones[1].MuzzleBones, w.MuzzleSalvoSize, w.MuzzleSalvoDelay, w.Damage = { M[1] }, 1, 0, w.Damage * n end
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- ===== SICHTBARKEIT =====
 -- Terraner nutzen den Shader der Aeon: Teamfarbe unabhängig vom Licht, auf hellen Karten nicht grell. Alle vier Rassen bekommen ein zweites, kontrastreiches Modell
 -- (Display.MeshDunkel), das simInit.lua auf dunklen Karten einsetzt; beim Laden der Blueprints ist die Karte noch nicht bekannt. Karten: tools/sicht.py

@@ -33,6 +33,7 @@ KrythBeam = Class(BaseBeam) {
 }
 
 local function full(t) return type(t) == 'table' and table.getn(t) > 0 end
+local Bombe = import('/lua/rassen/zielen.lua').Bombe
 local function Weapon(w)
     local spec = {}
     if w.BeamType then spec.BeamType = KrythBeam end
@@ -193,7 +194,7 @@ function Make(Base, opt)
     local W = opt.Weapons or Base.Weapons
     if W then
         spec.Weapons = {}
-        for label, w in W do spec.Weapons[label] = Weapon(w) end
+        for label, w in W do spec.Weapons[label] = Weapon(label == 'Bomb' and opt.Tier == 4 and Class(w)(Bombe(w)) or w) end
     end
     if opt.Commander then
         -- Technologiestufen auch für KRYTH sperren, bis sie freigeschaltet sind
